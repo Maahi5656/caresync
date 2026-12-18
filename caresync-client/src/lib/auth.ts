@@ -24,6 +24,10 @@ export const auth = betterAuth({
                 input: false,
                 defaultValue: false
             },
+            contactNumber:{
+                type: "string",
+                input: true,
+            },
             status: {
                 type: ["pending", "active", "rejected"],
                 input: false,

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "../../app/globals.css";
 
+import { ToastContainer } from 'react-toastify';
+import "react-toastify/dist/ReactToastify.css";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 
@@ -27,6 +29,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Header />
             <main>
                 {children}
+                <ToastContainer
+                  position="top-right"
+                  autoClose={5000}
+                  hideProgressBar={false}
+                  newestOnTop={false}
+                  closeOnClick={false}
+                  rtl={false}
+                  pauseOnFocusLoss
+                  draggable
+                  pauseOnHover
+                  theme="light" 
+                />
             </main>
             <Footer />
         </body>

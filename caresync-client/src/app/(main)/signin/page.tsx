@@ -1,8 +1,33 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation';
+import { toast } from 'react-toastify';
+
+import { authClient } from '@/lib/auth-client';
 
 import '../../globals.css'
 
 const Signin = () => {
+
+    const handleLoginForm=async(e:React.SubmitEvent<HTMLElement>)=>{
+        e.preventDefault();
+
+        const formData = new FormData(e.target);
+        const user = Object.fromEntries(formData.entries()) as { email:string, password:string };
+
+        const { data, error } = await authClient.signIn.email({
+            ...user
+        });
+
+        if(data){
+            toast.success("You have successfully logged in");
+            redirect('/');
+        }
+
+        if(error){
+            toast.error("Login Unsuccessful! Please Check Your Email & Password")
+        }
+    }
+
     return (
         <>
             <div className='auth-bg min-h-[calc(100vh-68px)] flex items-center justify-center px-4 py-12'>
@@ -14,13 +39,13 @@ const Signin = () => {
                         <h1 className="mt-5 text-2xl font-extrabold text-[#102d55]">Welcome Back!</h1>
                         <p className="mt-1 text-sm text-slate-500">Sign in to your account</p>
                     </div>
-                    <form data-demo-form data-success="Demo sign-in form submitted. Connect it to your login API." className="mt-7 space-y-4">
-                        <label className="relative block"><span className="sr-only">Email Address</span><span className="absolute left-3 top-3 text-slate-400">✉</span><input className="field pl-10" type="email" required placeholder="Email Address" /></label>
-                        <label className="relative block"><span className="sr-only">Password</span><span className="absolute left-3 top-3 text-slate-400">⊙</span><input id="login-password" className="field pl-10 pr-16" type="password" required placeholder="Password" /><button type="button" data-password-toggle="#login-password" className="absolute right-3 top-3 text-xs font-semibold text-blue-700">Show</button></label>
+                    <form onSubmit={handleLoginForm} className="mt-7 space-y-4">
+                        <label className="relative block"><span className="sr-only">Email Address</span><span className="absolute left-3 top-3 text-slate-400">✉</span><input className="field pl-10" type="email" name="email" placeholder="Email Address" required/></label>
+                        <label className="relative block"><span className="sr-only">Password</span><span className="absolute left-3 top-3 text-slate-400">⊙</span><input id="login-password" className="field pl-10 pr-16" type="password" name="password" placeholder="Password" required/><button type="button" data-password-toggle="#login-password" className="absolute right-3 top-3 text-xs font-semibold text-blue-700">Show</button></label>
                         <div className="flex items-center justify-between text-xs">
-                            <label className="flex items-center gap-2 text-slate-600">
+                            {/* <label className="flex items-center gap-2 text-slate-600">
                             <input type="checkbox" className="accent-blue-600" /> Remember me</label>
-                            <Link href="#" className="font-bold text-blue-700">Forgot password?</Link>
+                            <Link href="#" className="font-bold text-blue-700">Forgot password?</Link> */}
                         </div>
                         <button className="btn w-full cursor-pointer" type="submit">Login</button><p data-message className="text-center text-xs text-emerald-700" aria-live="polite"></p>
                     </form>

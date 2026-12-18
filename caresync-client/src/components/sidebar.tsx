@@ -1,10 +1,20 @@
 "use client"
 
 import Link from 'next/link'
+import { redirect } from 'next/navigation';
+
+import { UserRole } from '@/lib/types/users';
+import { authClient } from '@/lib/auth-client';
 
 import { Button } from "./ui/button";
 
-const navItemByRole = {
+interface UserTypeMenu{
+    id: string,
+    name: string,
+    url: string
+}
+
+const navItemByRole: Record<UserRole, UserTypeMenu[]> = {
     
     patient: [
         { id: "dashboard", name: "Overview", url: "/dashboard/patient" },
@@ -29,19 +39,26 @@ const navItemByRole = {
     ]
 };
 
-import React from 'react';
-
 const Sidebar = () => {
 
-    const role = "patient";
+    const { data:session } = authClient.useSession();
+
+    if(!session?.user){
+        return null;
+    }
+
+    const role = session.user.userType;
 
     const signOut=async()=>{
-
+        await authClient.signOut();
+        redirect('/');
     }
 
     return (
             <aside id="sb" className="fixed lg:static inset-y-0 left-0 z-50 w-64 shrink-0 bg-gray-900 text-gray-200 p-5 flex flex-col -translate-x-full lg:translate-x-0 transition-transform">
-                <Link href="#" className="text-xl font-extrabold text-white mb-6">🍕 PizzaHub</Link>
+                <Link href="#" className="text-xl font-extrabold text-white mb-6">
+                    <span className="grid place-items-center w-9 h-9 rounded-xl bg-blue-600 text-white">✚</span>Care<span className="text-blue-600">Sync</span>
+                </Link>
                 <nav id="side" className="space-y-1 text-sm flex-1">
                     {
                         navItemByRole[role].map((item)=>(
