@@ -1,8 +1,18 @@
 "use client"
 
 import Link from 'next/link'
+import { useState } from 'react';
 
 const Header = () => {
+
+    const [openNav, setOpenNav] = useState(false);
+
+    console.log(openNav);
+
+    const handleNav=()=>{
+        setOpenNav(!openNav);
+    }
+
     return (
         <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-100">
             <div className="container h-[76px] flex items-center justify-between">
@@ -16,11 +26,17 @@ const Header = () => {
                     <Link className="hover:text-blue-600" href="#how-it-works">How It Works</Link>
                     <Link className="hover:text-blue-600" href="#">AI Health Assistant</Link>
                 </nav>
-                <div className="hidden md:block"><a href="doctors.html" className="btn-primary text-sm">Book Appointment <span>→</span></a></div>
-                    <button data-menu-toggle className="md:hidden text-2xl text-[#102d55]" aria-label="Open menu">☰</button>
+                <div className="hidden md:block">
+                    <Link href="/signin" className="btn-primary text-sm">Login <span>→</span></Link>
                 </div>
-                <div data-mobile-menu className="hidden md:hidden border-t bg-white px-5 py-4 space-y-3 text-sm font-semibold">
-                    <a className="block" href="index.html">Home</a><a className="block" href="about.html">About Us</a><a className="block" href="doctors.html">Find Doctors</a><a className="block" href="contact.html">Contact</a><a className="btn-primary" href="doctors.html">Book Appointment</a>
+                    <button onClick={handleNav} data-menu-toggle className="md:hidden text-2xl text-[#102d55] cursor-pointer" aria-label="Open menu">☰</button>
+                </div>
+                <div data-mobile-menu className={`${openNav ? "": "hidden" } md:hidden border-t bg-white px-5 py-4 space-y-3 text-sm font-semibold`}>
+                    <Link className="block" href="/">Home</Link>
+                    <Link className="block" href="/about">About Us</Link>
+                    <Link className="block" href="/doctor">Find Doctors</Link>
+                    <Link className="block" href="/contact">Contact</Link>
+                    <Link className="btn-primary" href="/signin">Login</Link>
                 </div>
         </header>
     );
