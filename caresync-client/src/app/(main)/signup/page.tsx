@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { useRouter } from "next/navigation";
 import { toast } from 'react-toastify';
 
+import { departments } from '@/lib/types/department';
 import { authClient } from '@/lib/auth-client';
 import { UserRole } from '@/lib/types/users';
 
@@ -22,8 +23,17 @@ const Signup = () => {
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [userType, setUserType] = useState<UserRole>("patient");
+
+    const [speciality, setSepciality] = useState("");
+    const [certificate, setCertificate] = useState("");
+    const [selectedDepartment, setSelectedDepartment] = useState("All");
+    const [clinicAffiliation, setClinicAffiliation] = useState("");
+    const [city, setCity] = useState("");
+
     const router = useRouter();
 
+    const doctorInfo = userType === "patient" ? "hidden" : ""
+    const requiredDoctorFields = userType === "patient" ? false : true
 
     const validEmail=(email:string)=>{
         const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
@@ -93,20 +103,63 @@ const Signup = () => {
                             </div>
                             <p className="mt-1 text-[11px] text-slate-400">JPG, PNG (Max 2MB)</p>
                         </div>
-                        <input className="field" type="text" name='username' value={name} onChange={(e)=>setName(e.target.value)} placeholder="♙  Full Name" required/>
-                        <input className="field" type="email" name="useremail" value={email} onChange={(e)=>setEmail(e.target.value)} placeholder="✉  Email Address" required/>
-                        <input className="field" type="text" name="usercontact" value={contactNumber} onChange={(e)=>setContactNumber(e.target.value)} placeholder="✉  Phone Number" required/>
-                        <div className="relative">
-                            <input id="register-password" className="field pr-16" type="password" name="userpassword" value={password} onChange={(e)=>setPassword(e.target.value)}  minLength={6} placeholder="⊙  Password" required/>
-                            {/* <button type="button" data-password-toggle="#register-password" className="absolute right-3 top-3 text-xs font-semibold text-blue-700">Show</button> */}
-                            <input className="field" type="password" name="confirmpassword" minLength={6} value={confirmPassword} onChange={(e)=>setConfirmPassword(e.target.value)} placeholder="⊙  Confirm Password" required/>
+                        <div>
+                            <label className="mb-2 block text-sm font-bold text-[#102d55]">Full Name
+                                <input className="field" type="text" name='username' value={name} onChange={(e)=>setName(e.target.value)} placeholder="♙  Full Name" required/>
+                            </label>
+                        </div>
+                        <div>
+                            <label className="mb-2 block text-sm font-bold text-[#102d55]">Email
+                                <input className="field" type="email" name="useremail" value={email} onChange={(e)=>setEmail(e.target.value)} placeholder="✉  Email Address" required/>
+                            </label>
+                        </div>
+                        <div>
+                            <label className="mb-2 block text-sm font-bold text-[#102d55]">Phone Number
+                                <input className="field" type="text" name="usercontact" value={contactNumber} onChange={(e)=>setContactNumber(e.target.value)} placeholder="☎  Phone Number" required/>
+                            </label>
+                        </div>
+                        <div>
+                            <label className="mb-2 block text-sm font-bold text-[#102d55]">Password
+                                <input id="register-password" className="field pr-16" type="password" name="userpassword" value={password} onChange={(e)=>setPassword(e.target.value)}  minLength={6} placeholder="⊙  Password" required/>
+                            </label>
+                        </div>
+                        <div>
+                            <label className="mb-2 block text-sm font-bold text-[#102d55]">Confirm Password
+                                <input className="field" type="password" name="confirmpassword" minLength={6} value={confirmPassword} onChange={(e)=>setConfirmPassword(e.target.value)} placeholder="⊙  Confirm Password" required/>
+                            </label>
                         </div>
                         <div>
                             <p className="mb-2 text-sm font-bold text-[#102d55]">Role</p>
                             <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-700">
-                                <label className="flex items-center gap-2"><input type="radio" name="role" value="patient" checked={userType === "patient"} onChange={()=>setUserType("patient")} className="accent-blue-600" /> Patient</label>
-                                <label className="flex items-center gap-2"><input type="radio" name="role" value="doctor" checked={userType === "operator"} onChange={()=>setUserType("operator")} className="accent-blue-600" /> Doctor / Operator</label>
+                                <label className="flex items-center gap-2"><input type="radio" name="role" value="patient" checked={userType === "patient"} onChange={()=>setUserType("patient")} className="accent-blue-600" />Patient</label>
+                                <label className="flex items-center gap-2"><input type="radio" name="role" value="doctor" checked={userType === "operator"} onChange={()=>setUserType("operator")} className="accent-blue-600" />Doctor</label>
                             </div>
+                        </div>
+                        <div className={`${doctorInfo}`}>
+                            <label className="mb-2 block text-sm font-bold text-[#102d55]">Speciality
+                                <input className="field mb-2.5" type="text" name='userspeciality' value={speciality} onChange={(e)=>setSepciality(e.target.value)} placeholder="♙ Speciality Title" required={requiredDoctorFields}/>
+                            </label>
+                           
+                            <label className="mb-2 block text-sm font-bold text-[#102d55]">Google Drive Link Of Your BMDC Certificate
+                                <input className="field mb-2.5" type="url" name='usercertificate' value={certificate} onChange={(e)=>setCertificate(e.target.value)} placeholder="▣ BMDC Certificate Link" required={requiredDoctorFields}/>
+                            </label>
+                            
+                            <label className="mb-2 block text-sm font-bold text-[#102d55]">Department
+                                <select id="cat" value={selectedDepartment} onChange={(e)=>setSelectedDepartment(e.target.value)} className="field text-slate-400 border rounded-[9px] mb-2.5 px-4 py-2.5 bg-white w-full" required={requiredDoctorFields}>
+                                        <option value="all" hidden>▣ Select Department</option>
+                                        {
+                                            departments.map((department)=>(
+                                                <option key={department.id} value={department.name}>{department.name}</option>
+                                            ))
+                                        }
+                                </select>
+                            </label>
+                            <label className="mb-2 block text-sm font-bold text-[#102d55]">Clinic Affiliation
+                                <input className="field mb-2.5" type="text" name='clinic' value={clinicAffiliation} onChange={(e)=>setClinicAffiliation(e.target.value)} placeholder="♙ Clinic Affiliation" required={requiredDoctorFields}/>
+                            </label>
+                            <label className="mb-2 block text-sm font-bold text-[#102d55]">City
+                                <input className="field mb-2.5" type="text" name='city' value={city} onChange={(e)=>setCity(e.target.value)} placeholder="⌖ City Name" required={requiredDoctorFields}/>
+                            </label>
                         </div>
                         <button className="btn w-full cursor-pointer" type="submit">Register Account</button><p data-message className="text-center text-xs text-emerald-700" aria-live="polite"></p>
                     </form>
