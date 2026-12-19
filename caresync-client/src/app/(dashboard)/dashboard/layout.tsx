@@ -1,6 +1,6 @@
 import "../../globals.css"
 
-import Sidebar from "@/components/sidebar"
+import Sidebar from "@/components/sidebar";
 import { Toaster } from "@/components/ui/toast"
 
 const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
@@ -8,7 +8,7 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
         <>
             <html lang="en">
                 <body>
-                    <div className="bg-orange-50 text-gray-900 lg:flex min-h-screen">
+                    <div className="auth-bg text-gray-900 lg:flex min-h-screen">
                         <Sidebar />
                         {children}
                     </div>        

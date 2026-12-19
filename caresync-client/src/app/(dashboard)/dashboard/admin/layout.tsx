@@ -1,11 +1,8 @@
 import React from 'react';
 
-const AdminDashboardLayout = () => {
-    return (
-        <div>
-            
-        </div>
-    );
+const AdminDashboardLayout = async({children}:{children: React.ReactNode}) => {
+    
+    return children;
 };
 
 export default AdminDashboardLayout;
