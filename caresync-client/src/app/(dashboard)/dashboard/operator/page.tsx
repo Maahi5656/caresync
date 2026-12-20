@@ -35,7 +35,7 @@ const OperatorDashboardPage = () => {
 </div>
 
 </section>
-    );
+    ); 
 };
 
 export default OperatorDashboardPage;

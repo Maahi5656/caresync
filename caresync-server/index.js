@@ -10,7 +10,7 @@ const port = process.env.PORT || 5000;
 app.use(express.json());
 app.use(cors());
 
-const client = new MongoClient(`mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASSWORD}@cluster0.jin1a.mongodb.net/`)
+const client = new MongoClient(`mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASSWORD}@cluster0.jin1a.mongodb.net/`);
 
 export async function connectToMongoDB(){
     try{
@@ -35,7 +35,71 @@ const users = database.collection("user");
 
 app.get('/', (request, response)=>{
     response.send({message: "Server is running fine..."});
-})
+});
+
+app.patch('/user', async(request, response)=>{
+    try {
+        const { userId, image, specialization, certificate_url, department, clinic, address } = request.body;
+
+        if (!userId) {
+            return response.status(400).json({ message: "User ID is required" });
+        }
+
+        const updateData = { image };
+
+        if (specialization !== undefined) {
+            updateData.specialization = specialization;
+            updateData.certificate_url = certificate_url;
+            updateData.department = department;
+            updateData.clinic = clinic;
+            updateData.address = address;
+        }
+
+        const result = await users.updateOne( { _id: new ObjectId(userId) },{
+                $set: updateData
+            }
+        );
+
+        if (result.matchedCount === 0) {
+            return response.status(404).json({
+                message: "User not found"
+            });
+        }
+
+        return response.status(200).json({
+            message: "User profile updated successfully",
+            result
+        });
+
+    } catch (error) {
+        console.error("User Update Error:", error);
+
+        return response.status(500).json({
+            message: "Failed to update user profile"
+        });
+    }
+});
+
+app.get('/user/operator/:id', async(request, response)=>{
+    try{
+        const id =  request.params.id
+
+        const result = await users.findOne({_id: new ObjectId(id)});
+
+        if(!result){
+            return response.status(404).send({
+              message: 'User not found',
+            });            
+        }
+        response.status(200).send(result);
+    }catch(error){
+        console.error(error);
+
+        response.status(500).send({
+            message: 'Failed to fetch customer information',
+        });
+    }
+});
 
 app.listen(port,()=>{
     console.log(`server is running to port ${port}`)

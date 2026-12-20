@@ -43,13 +43,13 @@ const navItemByRole: Record<UserRole, UserTypeMenu[]> = {
 
 const Sidebar = () => {
 
-    // const { data:session } = authClient.useSession();
+    const { data:session } = authClient.useSession();
 
-    // if(!session?.user){ 
-    //     return null;
-    // }
+    if(!session?.user){ 
+        return null;
+    }
 
-    // const role = session.user.userType;
+    const role = session.user.userType;
 
     const signOut=async()=>{
         await authClient.signOut();

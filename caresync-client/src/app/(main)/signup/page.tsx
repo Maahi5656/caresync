@@ -32,8 +32,9 @@ const Signup = () => {
 
     const router = useRouter();
 
-    const doctorInfo = userType === "patient" ? "hidden" : ""
-    const requiredDoctorFields = userType === "patient" ? false : true
+    const doctorInfo = userType === "patient" ? "hidden" : "";
+    const requiredDoctorFields = userType === "patient" ? false : true;
+
 
     const validEmail=(email:string)=>{
         const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
@@ -42,7 +43,10 @@ const Signup = () => {
     }
 
     const handleSignUp=async(e:React.FormEvent<HTMLFormElement>)=>{
-        e.preventDefault();
+        e.preventDefault();     
+
+        const form = new FormData(e.currentTarget);
+        const image= form.get("image");
 
         if(!validEmail(email)){
             toast.error("Email Is Invalid! Please Enter A Valid Email");
@@ -59,26 +63,85 @@ const Signup = () => {
             return;
         }
 
-        const { data, error } = await authClient.signUp.email({
-            name,
-            email,
-            password,
-            contactNumber,
-            userType
-        });
-
-        if(data){
-            toast.success("You have successfully registered in");
-            router.push('/');
-        }
-
-        if(error){
-            toast.error("Registration Unsuccessful!");
+        // Validate image before creating the account
+        if (!(image instanceof File) || image.size === 0) {
+            toast.error("Please Enter Your Profile Picture");
             return;
         }
 
+        if (image.size > 2 * 1024 * 1024) {
+            toast.error("Image Size Must Be Less Than 2MB");
+            return;
+        }
 
-    }
+        try{
+            const imageData = new FormData();
+            imageData.append("image", image);
+
+            const imageResponse = await fetch(`https://api.imgbb.com/1/upload?key=${process.env.NEXT_PUBLIC_IMGBB_API_KEY}`,{
+                method: "POST",
+                body: imageData
+            });
+
+            const imageResult = await imageResponse.json();
+            if (!imageResponse.ok || !imageResult.success) {
+                throw new Error("Image upload failed");
+            }
+
+            const profileImage = imageResult.data.url;
+
+            const { data, error } = await authClient.signUp.email({
+                name,
+                email,
+                password,
+                contactNumber,
+                userType
+            });
+
+            if(error){
+                toast.error("Registration Unsuccessful!");
+                console.log(error);
+                return;
+            }
+
+            if(data){
+
+                const userData = userType === "operator" ? {
+                    userId: data.user.id,
+                    image: profileImage,
+                    specialization: speciality,
+                    certificate_url: certificate,
+                    department: selectedDepartment,
+                    clinic: clinicAffiliation,
+                    address: city
+                } : {
+                    userId: data.user.id,
+                    image: profileImage
+                } 
+
+                const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/user`,{
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify(userData)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.message || "Failed To Insert User Data");
+                } 
+
+                toast.success("You have successfully registered in");
+                router.push('/');
+            }
+
+        }catch(error){
+            console.error("Signup Error:", error);
+            toast.error(error instanceof Error ? error.message : "Something went wrong during registration!");
+        }
+    };
 
 
     return (
@@ -94,11 +157,13 @@ const Signup = () => {
                     </div>
                     <form onSubmit={handleSignUp} className="mt-6 space-y-3">
                         <div>
-                            <label className="mb-2 block text-sm font-bold text-[#102d55]">Profile Image <span className="font-normal text-slate-400">(Optional)</span></label>
+                            <label className="mb-2 block text-sm font-bold text-[#102d55]">Profile Image </label>
+                            {/* <span className="font-normal text-slate-400">(Optional)</span> */}
                             <div className="flex items-center gap-3">
                                 {/* <img id="register-preview" src="https://placehold.co/52x52/eaf5ff/1768b4?text=+" className="h-12 w-12 rounded-full border object-cover" alt="Profile preview" /> */}
-                                <label className="cursor-pointer rounded-lg border border-dashed border-blue-300 px-4 py-3 text-xs font-bold text-blue-700 hover:bg-blue-50">⇧ Upload Image
-                                    <input className="hidden" type="file" accept="image/*" data-image-input data-preview="#register-preview" />
+                                <label className="cursor-pointer rounded-lg border border-dashed border-blue-300 px-4 py-3 text-xs font-bold text-blue-700 hover:bg-blue-50">⇧
+                                     {/* Upload Image className="hidden" */}
+                                    <input name="image" type="file" accept="image/*" data-image-input data-preview="#register-preview" required/>
                                 </label>
                             </div>
                             <p className="mt-1 text-[11px] text-slate-400">JPG, PNG (Max 2MB)</p>
@@ -132,7 +197,7 @@ const Signup = () => {
                             <p className="mb-2 text-sm font-bold text-[#102d55]">Role</p>
                             <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-700">
                                 <label className="flex items-center gap-2"><input type="radio" name="role" value="patient" checked={userType === "patient"} onChange={()=>setUserType("patient")} className="accent-blue-600" />Patient</label>
-                                <label className="flex items-center gap-2"><input type="radio" name="role" value="doctor" checked={userType === "operator"} onChange={()=>setUserType("operator")} className="accent-blue-600" />Doctor</label>
+                                <label className="flex items-center gap-2"><input type="radio" name="role" value="operator" checked={userType === "operator"} onChange={()=>setUserType("operator")} className="accent-blue-600" />Doctor</label>
                             </div>
                         </div>
                         <div className={`${doctorInfo}`}>

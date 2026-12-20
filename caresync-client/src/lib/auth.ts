@@ -9,12 +9,16 @@ const db = client.db("caresync");
 
 export const auth = betterAuth({
     baseURL: process.env.BETTER_AUTH_URL,
+    secret: process.env.BETTER_AUTH_SECRET,
+    database: mongodbAdapter(db, { 
+        client 
+    }),
     emailAndPassword: {    
         enabled: true
     }, 
     user:{
         additionalFields:{
-            userType: {
+            userType: { 
                 type: ["patient", "operator", "admin"],
                 input: true,
                 defaultValue: "patient"
@@ -27,6 +31,7 @@ export const auth = betterAuth({
             contactNumber:{
                 type: "string",
                 input: true,
+                required: true,
             },
             status: {
                 type: ["pending", "active", "rejected"],
@@ -39,7 +44,5 @@ export const auth = betterAuth({
         jwt(),
         admin(),
     ],
-    database: mongodbAdapter(db, { 
-        client 
-    }),
+
 });
