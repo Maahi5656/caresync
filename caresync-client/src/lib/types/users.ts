@@ -19,6 +19,11 @@ export interface IUser{
     clinic?: string,
     department?: string,
     image?: string | null | undefined,
-    specialization: string
+    specialization: string,
+    medical_degree?: string | null,
+    medical_institution?: string | null,
+    institution_start_date?: string | null,
+    institution_end_date?: string | null,
+    bio?: string
 }
 

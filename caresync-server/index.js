@@ -103,6 +103,28 @@ app.get('/user/operator/:id', async(request, response)=>{
     }
 });
 
+app.patch('/user/operator/:id', async(request, response)=>{
+    try{
+        const { id } = request.params;
+        const updateData = request.body;
+        const result = await users.updateOne(
+            { _id: new ObjectId(id) },
+            { $set: updateData }
+        );
+
+        response.json({
+            message: 'Doctor Item Updated Successfully',
+            result,
+        });
+    }catch(error){
+        console.error(error);
+
+        response.status(500).send({
+            message: 'Failed to update doctor information',
+        });        
+    }
+});
+
 ////
 
 // Slot

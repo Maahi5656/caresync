@@ -1,9 +1,13 @@
 
 "use client";
+import Image from "next/image";
 
 import { useState, useEffect } from "react";
 import { authClient } from "@/lib/auth-client";
 import { IUser } from "@/lib/types/users";
+
+import EditProfileForm from "@/components/operator/EditProfileForm";
+
 
 const OperatorProfile = () => {
 
@@ -33,27 +37,17 @@ const OperatorProfile = () => {
                 setError("");
 
                 const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/user/operator/${userId}`);
-
                 const result = await response.json();
 
                 if (!response.ok) {
-                    throw new Error(
-                        result.message || "Failed to fetch operator information"
-                    );
+                    throw new Error(result.message || "Failed to fetch operator information");
                 }
 
                 setUser(result);
 
             } catch (error) {
-
                 console.error("Fetch Operator Error:", error);
-
-                setError(
-                    error instanceof Error
-                        ? error.message
-                        : "Something went wrong"
-                );
-
+                setError(error instanceof Error ? error.message : "Something went wrong");
             } finally {
                 setLoading(false);
             }
@@ -77,9 +71,7 @@ const OperatorProfile = () => {
     // Error state
     if (error) {
         return (
-            <p className="text-center py-10 text-red-500">
-                {error}
-            </p>
+            <p className="text-center py-10 text-red-500">{error}</p>
         );
     }
 
@@ -109,165 +101,11 @@ const OperatorProfile = () => {
                                 Manage your personal information
                             </p>
                         </div>
-                        <form className="grid gap-7 pt-6 md:grid-cols-[190px_1fr]" onSubmit={(e) => e.preventDefault()}>
-                            {/* Profile Image */}
-                            <div className="text-center">
-
-                                <img
-                                    id="profile-preview"
-                                    className="mx-auto h-28 w-28 rounded-2xl border-4 border-blue-50 object-cover"
-                                    src={
-                                        user.image ||
-                                        "https://placehold.co/300x300?text=Profile"
-                                    }
-                                    alt="Profile preview"
-                                />
-
-                                <label className="mt-4 inline-flex cursor-pointer items-center justify-center rounded-lg border border-blue-200 px-4 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50">
-
-                                    ⇧ Upload New Photo
-
-                                    <input
-                                        className="hidden"
-                                        type="file"
-                                        accept="image/*"
-                                    />
-
-                                </label>
-
-                                <p className="mt-2 text-[11px] text-slate-400">
-                                    JPG, PNG (Max 2MB)
-                                </p>
-
-                            </div>
-
-                            {/* Profile Information */}
-                            <div className="space-y-4">
-
-                                {/* Full Name */}
-                                <label className="block text-sm font-bold">
-
-                                    Full Name
-
-                                    <input
-                                        className="field mt-2 font-normal"
-                                        type="text"
-                                        value={user.name || ""}
-                                        readOnly
-                                    />
-
-                                </label>
-
-                                {/* Email */}
-                                <label className="block text-sm font-bold">
-
-                                    Email Address
-
-                                    <input
-                                        className="field mt-2 font-normal"
-                                        type="email"
-                                        value={user.email || ""}
-                                        readOnly
-                                    />
-
-                                </label>
-
-                                {/* Phone */}
-                                <label className="block text-sm font-bold">
-
-                                    Phone Number
-
-                                    <input
-                                        className="field mt-2 font-normal"
-                                        type="tel"
-                                        value={user.contactNumber || ""}
-                                        readOnly
-                                    />
-
-                                </label>
-
-                                {/* Specialization */}
-                                <label className="block text-sm font-bold">
-
-                                    Specialization
-
-                                    <input
-                                        className="field mt-2 font-normal"
-                                        type="text"
-                                        value={user.specialization || ""}
-                                        readOnly
-                                    />
-
-                                </label>
-
-                                {/* Department */}
-                                <label className="block text-sm font-bold">
-
-                                    Department
-
-                                    <input
-                                        className="field mt-2 font-normal"
-                                        type="text"
-                                        value={user.department || ""}
-                                        readOnly
-                                    />
-
-                                </label>
-
-                                {/* Certificate */}
-                                <label className="block text-sm font-bold">
-
-                                    BMDC Certificate
-
-                                    <input
-                                        className="field mt-2 font-normal"
-                                        type="url"
-                                        value={user.certificate_url || ""}
-                                        readOnly
-                                    />
-
-                                </label>
-
-                                {/* Clinic */}
-                                <label className="block text-sm font-bold">
-
-                                    Clinic Affiliation
-
-                                    <input
-                                        className="field mt-2 font-normal"
-                                        type="text"
-                                        value={user.clinic || ""}
-                                        readOnly
-                                    />
-
-                                </label>
-
-                                {/* City */}
-                                <label className="block text-sm font-bold">
-
-                                    City
-
-                                    <input
-                                        className="field mt-2 font-normal"
-                                        type="text"
-                                        value={user.address || ""}
-                                        readOnly
-                                    />
-
-                                </label>
-
-                            </div>
-
-                        </form>
-
+                        <EditProfileForm user={user} />
                     </div>
-
                 </div>
-
             </section>
-
         </div>
-
     );
 
 };
