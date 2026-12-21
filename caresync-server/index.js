@@ -106,8 +106,20 @@ app.get('/user/operator/:id', async(request, response)=>{
 ////
 
 // Slot
-app.use('/slot/:id', async(request, response)=>{
+app.get('/slot/:id', async(request, response)=>{
+    try{
+        const id = request.params.id;
+        const getSlots = slots.find({ userId : id });
+        const result = await getSlots.toArray();
 
+        response.status(200).send(result);
+    }catch(error){
+        console.log(error);
+
+        response.status(500).send({
+          message: error
+        });
+    }
 });
 
 app.post('/slot', async(request, response)=>{
@@ -116,6 +128,32 @@ app.post('/slot', async(request, response)=>{
 
     return response.json(result);
 }); 
+
+app.patch('/slot/:id', async(request, response)=>{
+    const { id } = request.params;
+    const updateData = request.body;
+
+
+    const result = await slots.updateOne(
+        { _id: new ObjectId(id) },
+        { $set: updateData }
+    );
+    
+    response.json({
+        message: 'Menu Item Updated Successfully',
+        result,
+    });
+
+});
+
+app.delete('/slot/:id', async(request, response)=>{
+    const result = await slots.deleteOne({_id: new ObjectId(id)});
+
+    response.json({
+        message: "Slot Item Deleted Successfully",
+        result
+    });
+});
 
 //
 

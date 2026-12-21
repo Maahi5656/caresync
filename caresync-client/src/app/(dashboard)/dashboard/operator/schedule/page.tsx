@@ -4,7 +4,8 @@ import { toast } from 'react-toastify';
 
 import { authClient } from '@/lib/auth-client';
 
-import AddSlotDialog from '@/components/operator/AddSlotDialog';
+import AddSlotDialog from '@/components/slot/AddSlotDialog';
+import SlotTable from '@/components/slot/SlotTable';
 
 const ScheduleDetailsPage = () => {
 
@@ -74,72 +75,7 @@ const ScheduleDetailsPage = () => {
                         </div>
                     </div>
                 </section>
-                <section className="grid grid-cols-1 lg:grid-cols-1 gap-5">
-                    <div className="bg-white border border-blue-100 rounded-xl shadow-sm overflow-hidden">
-                        <div className="p-4 border-b border-slate-100">
-                            <h2 className="font-bold text-sm text-[#102d55]">
-                                Slots for {today}
-                            </h2>
-                        </div>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left">
-                                <thead className="bg-blue-50 text-[#102d55] text-xs">
-                                    <tr>
-                                        <th className="p-4">Time</th>
-                                        <th className="p-4">Fee</th>
-                                        <th className="p-4">Mode</th>
-                                        <th className="p-4">Status</th>
-                                        <th className="p-4">Action</th>
-                                    </tr>
-                                </thead>        
-                                <tbody className="text-xs text-slate-700">
-                                    <tr className="border-b border-slate-100">
-                                        <td className="p-4">09:00 – 09:30 AM</td>
-                                        <td className="p-4">৳1,500</td>
-                                        <td className="p-4">Online</td>
-                                        <td className="p-4">
-                                            <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full font-bold">
-                                                Available
-                                            </span>
-                                        </td>
-                                        <td className="p-4">
-                                            <button className="text-blue-600 mr-2">✏️</button>
-                                            <button className="text-red-500">🗑️</button>
-                                        </td>
-                                    </tr>
-                                    <tr className="border-b border-slate-100">
-                                        <td className="p-4">10:00 – 10:30 AM</td>
-                                        <td className="p-4">৳1,200</td>
-                                        <td className="p-4">In-Person</td>
-                                        <td className="p-4">
-                                            <span className="bg-orange-100 text-orange-600 px-3 py-1 rounded-full font-bold">
-                                                Booked
-                                            </span>
-                                        </td>
-                                        <td className="p-4">
-                                            <button className="text-blue-600 mr-2">✏️</button>
-                                            <button className="text-red-500">🗑️</button>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td className="p-4">11:00 – 11:30 AM</td>
-                                        <td className="p-4">৳1,500</td>
-                                        <td className="p-4">Online</td>
-                                        <td className="p-4">
-                                            <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full font-bold">
-                                                Available
-                                            </span>
-                                        </td>
-                                        <td className="p-4">
-                                            <button className="text-blue-600 mr-2">✏️</button>
-                                            <button className="text-red-500">🗑️</button>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </section>
+                <SlotTable userId={userId as string} />
             </main>            
         </>
     );
