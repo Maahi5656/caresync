@@ -32,11 +32,13 @@ const connectClient = await connectToMongoDB();
 const database = connectClient.db("caresync");
 
 const users = database.collection("user");
+const slots = database.collection("slot");
 
 app.get('/', (request, response)=>{
     response.send({message: "Server is running fine..."});
 });
 
+// Users
 app.patch('/user', async(request, response)=>{
     try {
         const { userId, image, specialization, certificate_url, department, clinic, address } = request.body;
@@ -100,6 +102,22 @@ app.get('/user/operator/:id', async(request, response)=>{
         });
     }
 });
+
+////
+
+// Slot
+app.use('/slot/:id', async(request, response)=>{
+
+});
+
+app.post('/slot', async(request, response)=>{
+    const slotItem = request.body;
+    const result = slots.insertOne(slotItem);
+
+    return response.json(result);
+}); 
+
+//
 
 app.listen(port,()=>{
     console.log(`server is running to port ${port}`)

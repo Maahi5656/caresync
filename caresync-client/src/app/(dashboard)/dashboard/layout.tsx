@@ -1,7 +1,8 @@
 import "../../globals.css"
 
 import Sidebar from "@/components/sidebar";
-import { Toaster } from "@/components/ui/toast"
+import { ToastContainer } from 'react-toastify';
+// import { Toaster } from "@/components/ui/toast"
 
 const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     return (
@@ -12,7 +13,18 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
                         <Sidebar />
                         {children}
                     </div>        
-                    <Toaster />        
+                    <ToastContainer
+                      position="top-right"
+                      autoClose={5000}
+                      hideProgressBar={false}
+                      newestOnTop={false}
+                      closeOnClick={false}
+                      rtl={false}
+                      pauseOnFocusLoss
+                      draggable
+                      pauseOnHover
+                      theme="light" 
+                    />       
                 </body>
             </html>
         </>
@@ -20,4 +32,4 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     );
 };
  
-export default DashboardLayout;
+export default DashboardLayout; 

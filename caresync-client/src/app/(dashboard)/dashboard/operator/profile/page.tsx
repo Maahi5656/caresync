@@ -15,10 +15,11 @@ const OperatorProfile = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    // Fetch operator information
     useEffect(() => {
 
-        if (isPending) return;
+        if (isPending){
+            return;
+        }
 
         if (!userId) {
             // setLoading(false);
@@ -31,9 +32,7 @@ const OperatorProfile = () => {
                 setLoading(true);
                 setError("");
 
-                const response = await fetch(
-                    `${process.env.NEXT_PUBLIC_API_URL}/user/operator/${userId}`
-                );
+                const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/user/operator/${userId}`);
 
                 const result = await response.json();
 
@@ -88,7 +87,7 @@ const OperatorProfile = () => {
     if (!user) {
         return (
             <p className="text-center py-10">
-                Operator information not found.
+                Doctor information not found.
             </p>
         );
     }
@@ -96,34 +95,21 @@ const OperatorProfile = () => {
     return (
 
         <div className="container">
-
             <section className="panel overflow-hidden">
-
                 <div className="profile-shell">
-
                     <div className="profile-content">
-
                         <div className="border-b border-slate-100 pb-5">
-
                             <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
                                 Account settings
                             </p>
-
                             <h1 className="mt-1 text-2xl font-extrabold text-[#102d55]">
                                 My Profile
                             </h1>
-
                             <p className="mt-1 text-sm text-slate-500">
                                 Manage your personal information
                             </p>
-
                         </div>
-
-                        <form
-                            className="grid gap-7 pt-6 md:grid-cols-[190px_1fr]"
-                            onSubmit={(e) => e.preventDefault()}
-                        >
-
+                        <form className="grid gap-7 pt-6 md:grid-cols-[190px_1fr]" onSubmit={(e) => e.preventDefault()}>
                             {/* Profile Image */}
                             <div className="text-center">
 

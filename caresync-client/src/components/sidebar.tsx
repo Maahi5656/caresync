@@ -63,7 +63,7 @@ const Sidebar = () => {
             </Link>
             <nav id="side" className="space-y-1 text-sm flex-1">
                 {
-                    navItemByRole.operator.map((item)=>(
+                    navItemByRole[role].map((item)=>(
                         <Link key={item.id} href={item.url} className="flex gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800"><span>📋</span>{ item.name }</Link>
                     ))
                 }

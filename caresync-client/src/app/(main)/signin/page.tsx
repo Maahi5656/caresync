@@ -42,8 +42,8 @@ const Signin = () => {
                         <p className="mt-1 text-sm text-slate-500">Sign in to your account</p>
                     </div>
                     <form onSubmit={handleLoginForm} className="mt-7 space-y-4">
-                        <label className="relative block"><span className="sr-only">Email Address</span><span className="absolute left-3 top-3 text-slate-400">✉</span><input className="field pl-10" type="email" name="email" placeholder="Email Address" required/></label>
-                        <label className="relative block"><span className="sr-only">Password</span><span className="absolute left-3 top-3 text-slate-400">⊙</span><input id="login-password" className="field pl-10 pr-16" type="password" name="password" placeholder="Password" required/><button type="button" data-password-toggle="#login-password" className="absolute right-3 top-3 text-xs font-semibold text-blue-700">Show</button></label>
+                        <label className="relative block"><input className="field pl-10" type="email" name="email" placeholder="✉ Email Address" required/></label>
+                        <label className="relative block"><input id="login-password" className="field pl-10 pr-16" type="password" name="password" placeholder="⊙ Password" required/></label>
                         <div className="flex items-center justify-between text-xs">
                             {/* <label className="flex items-center gap-2 text-slate-600">
                             <input type="checkbox" className="accent-blue-600" /> Remember me</label>
