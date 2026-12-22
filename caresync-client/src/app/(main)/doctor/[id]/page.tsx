@@ -12,7 +12,6 @@ const DoctorDetails = () => {
                         alt="Dr. Ahmed Rahman"
                         className="w-60 h-60 object-cover object-top rounded-2xl"
                     />
-
                 </div>
                 <div className="lg:col-span-6">
                     <div className="inline-flex items-center gap-2 bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-full px-4 py-1.5 text-sm font-semibold mb-4">

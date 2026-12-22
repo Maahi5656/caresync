@@ -1,7 +1,7 @@
 import React from 'react';
 
 const Doctor = () => {
-    return (
+    return ( 
         <>
             <section className="bg-gradient-to-r from-[#dff0ff] to-[#f3f9ff] py-14">
                 <div className="container grid items-center gap-8 md:grid-cols-[1fr_330px]">

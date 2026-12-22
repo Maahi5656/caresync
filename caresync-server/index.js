@@ -46,6 +46,47 @@ app.get('/user/:userType', async(request, response)=>{
     response.send(result);
 });
 
+app.get('/user/status/departments', async(request, response)=>{
+    try{
+        const result = await users.aggregate([
+            {
+                $match: {
+                    userType: "operator",
+                    status: "approved"
+                }
+            },
+            {
+                $sort: {
+                    createdAt: 1
+                }
+            },
+            {
+                $group: {
+                    _id: "$department",
+                    doctor: {
+                        $first: "$$ROOT"
+                    }
+
+                }
+            },
+            {
+                $replaceRoot: {
+                    newRoot: "$doctor"
+                }
+            }
+        ]).toArray();
+
+        response.status(200).json(result);
+
+    }catch(error){
+        console.error(error);
+
+        res.status(500).send({
+            message: "Failed to fetch pending doctors"
+        });        
+    }
+})
+
 app.patch('/user', async(request, response)=>{
     try {
         const { userId, image, specialization, certificate_url, department, clinic, address } = request.body;
