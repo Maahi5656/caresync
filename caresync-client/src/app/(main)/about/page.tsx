@@ -54,6 +54,22 @@ const About = () => {
             </section>
             <section className="bg-white py-16">
                 <div className="container text-center">
+                    <div>
+                        <span className="eyebrow">Find the right care</span>
+                        <h2 className="section-title">Our Available Departments</h2>
+                    </div>
+                    <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+                        <a href="doctors.html" className="soft-card p-5 text-center hover:-translate-y-1 transition"><div className="department-icon">♡</div><p className="mt-3 text-sm font-bold">Cardiology</p></a>
+                        <a href="doctors.html" className="soft-card p-5 text-center hover:-translate-y-1 transition"><div className="department-icon">◉</div><p className="mt-3 text-sm font-bold">Neurology</p></a>
+                        <a href="doctors.html" className="soft-card p-5 text-center hover:-translate-y-1 transition"><div className="department-icon">♙</div><p className="mt-3 text-sm font-bold">Pediatrics</p></a>
+                        <a href="doctors.html" className="soft-card p-5 text-center hover:-translate-y-1 transition"><div className="department-icon">✿</div><p className="mt-3 text-sm font-bold">Dermatology</p></a>
+                        <a href="doctors.html" className="soft-card p-5 text-center hover:-translate-y-1 transition"><div className="department-icon">⌁</div><p className="mt-3 text-sm font-bold">Orthopedics</p></a>
+                        <a href="doctors.html" className="soft-card p-5 text-center hover:-translate-y-1 transition"><div className="department-icon">✚</div><p className="mt-3 text-sm font-bold">General Medicine</p></a>
+                    </div>                  
+                </div>
+            </section>
+            <section className="bg-white py-16">
+                <div className="container text-center">
                     <span className="eyebrow">Our network</span>
                     <h2 className="section-title mt-2">Our Partner Clinics</h2>
                     <div className="mt-8 grid gap-4 sm:grid-cols-3">

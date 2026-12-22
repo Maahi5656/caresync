@@ -79,7 +79,7 @@ const EditSlotDialog = ({slotItem}:{ slotItem:ConsultationSlot }) => {
         <>
             <Dialog open={openModal} onOpenChange={setOpenModal}>
                 <DialogTrigger render={
-                    <Button className="text-[12px] font-semibold bg-blue-600 text-white py-2 px-4 mx-1.5 cursor-pointer rounded" variant="outline">
+                    <Button className="text-[12px] font-semibold bg-blue-600 text-white py-2 px-4 m-1.5 cursor-pointer rounded" variant="outline">
                         <Pencil/> Edit
                     </Button>
                 }>

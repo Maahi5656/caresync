@@ -43,13 +43,13 @@ const navItemByRole: Record<UserRole, UserTypeMenu[]> = {
 
 const Sidebar = () => {
 
-    const { data:session } = authClient.useSession();
+    // const { data:session } = authClient.useSession();
 
-    if(!session?.user){ 
-        return null;
-    }
+    // if(!session?.user){ 
+    //     return null;
+    // }
 
-    const role = session.user.userType;
+    // const role = session.user.userType;
 
     const signOut=async()=>{
         await authClient.signOut();
@@ -63,7 +63,7 @@ const Sidebar = () => {
             </Link>
             <nav id="side" className="space-y-1 text-sm flex-1">
                 {
-                    navItemByRole[role].map((item)=>(
+                    navItemByRole.admin.map((item)=>(
                         <Link key={item.id} href={item.url} className="flex gap-3 px-3 py-2.5 rounded-lg hover:bg-gray-800"><span>📋</span>{ item.name }</Link>
                     ))
                 }

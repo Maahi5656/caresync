@@ -1,4 +1,5 @@
 export type UserRole = "patient" | "operator" | "admin"
+export type UserStatus = "pending" | "accepted" | "rejected"
 
 export interface IUser{
     _id?: string,

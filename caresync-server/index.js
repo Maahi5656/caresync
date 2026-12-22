@@ -39,6 +39,13 @@ app.get('/', (request, response)=>{
 });
 
 // Users
+app.get('/user/:userType', async(request, response)=>{
+    const { userType } = request.params;
+    const result = await users.find({ userType: userType }).toArray();
+
+    response.send(result);
+});
+
 app.patch('/user', async(request, response)=>{
     try {
         const { userId, image, specialization, certificate_url, department, clinic, address } = request.body;

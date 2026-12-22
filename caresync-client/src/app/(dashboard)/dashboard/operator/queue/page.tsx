@@ -3,7 +3,7 @@ import React from 'react';
 const PaitentQueuePage = () => {
     return (
         <>
-<main className="max-w-7xl mx-auto px-4 py-6">
+<main className="w-full px-4 py-6">
         <header className="flex items-center gap-3 mb-5">
 
             <div className="w-12 h-12 bg-white rounded-xl shadow flex items-center justify-center text-2xl">

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from 'next/link'
 
 export default function Home() {
     return (
@@ -28,7 +29,7 @@ export default function Home() {
                             <span className="eyebrow">Meet our experts</span>
                             <h2 className="section-title mt-2">Featured Medical Specialists</h2>
                         </div>
-                        <a href="doctors.html" className="text-sm font-bold text-blue-700">View all doctors →</a>
+                        <Link href="/doctor" className="text-sm font-bold text-blue-700">View all doctors →</Link>
                     </div>
                     <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                         <article className="soft-card p-5 text-center"><img className="doctor-photo" src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=300" alt="Dr Sarah Khan" /><h3 className="mt-4 font-bold">Dr. Sarah Khan</h3><p className="text-sm text-slate-500">Cardiologist</p><p className="mt-2 text-sm text-amber-500">★★★★★ <span className="text-slate-500">4.9 (124 reviews)</span></p></article>
@@ -45,7 +46,7 @@ export default function Home() {
                             <span className="eyebrow">Find the right care</span>
                             <h2 className="section-title">Browse by Department</h2>
                         </div>
-                        <a href="doctors.html" className="text-sm font-bold text-blue-700">View all →</a>
+                        <Link href="/about" className="text-sm font-bold text-blue-700">View all →</Link>
                     </div>
                     <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
                         <a href="doctors.html" className="soft-card p-5 text-center hover:-translate-y-1 transition"><div className="department-icon">♡</div><p className="mt-3 text-sm font-bold">Cardiology</p></a>
