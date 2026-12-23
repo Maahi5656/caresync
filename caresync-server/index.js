@@ -1,4 +1,4 @@
-import express, { response } from 'express'
+import express from 'express'
 import cors from 'cors'
 import 'dotenv/config'
 import { MongoClient, ObjectId } from 'mongodb';
@@ -34,25 +34,31 @@ const database = connectClient.db("caresync");
 const users = database.collection("user");
 const slots = database.collection("slot");
 
-app.get('/', (request, response)=>{
-    response.send({message: "Server is running fine..."});
+/* =====================================
+   GENERAL ROUTES
+===================================== */
+
+app.get('/', (request, response) => {
+    response.status(200).json({
+        message: "Server is running fine..."
+    });
 });
 
-// Users
-app.get('/user/:userType', async(request, response)=>{
-    const { userType } = request.params;
-    const result = await users.find({ userType: userType }).toArray();
 
-    response.send(result);
-});
+/* =====================================
+   USER GET ROUTES
+   SPECIFIC ROUTES FIRST
+===================================== */
 
-app.get('/user/status/departments', async(request, response)=>{
-    try{
+// 1. Featured doctors by department
+app.get('/user/status/departments', async (request, response) => {
+    try {
         const result = await users.aggregate([
             {
                 $match: {
                     userType: "operator",
-                    status: "approved"
+                    status: "approved",
+                    department: { $exists: true, $ne: null }
                 }
             },
             {
@@ -63,10 +69,7 @@ app.get('/user/status/departments', async(request, response)=>{
             {
                 $group: {
                     _id: "$department",
-                    doctor: {
-                        $first: "$$ROOT"
-                    }
-
+                    doctor: { $first: "$$ROOT" }
                 }
             },
             {
@@ -76,38 +79,55 @@ app.get('/user/status/departments', async(request, response)=>{
             }
         ]).toArray();
 
-        response.status(200).json(result);
+        return response.status(200).json(result);
 
-    }catch(error){
-        console.error(error);
+    } catch (error) {
+        console.error("Featured Doctors Error:", error);
 
-        res.status(500).send({
-            message: "Failed to fetch pending doctors"
-        });        
+        return response.status(500).json({
+            message: "Failed to fetch featured doctors"
+        });
     }
-})
+});
 
-app.patch('/user', async(request, response)=>{
+/* =====================================
+   USER UPDATE ROUTES
+===================================== */
+
+// 5. Update user profile
+app.patch('/user', async (request, response) => {
     try {
-        const { userId, image, specialization, certificate_url, department, clinic, address } = request.body;
+        const {
+            userId,
+            image,
+            specialization,
+            certificate_url,
+            department,
+            clinic,
+            address
+        } = request.body;
 
-        if (!userId) {
-            return response.status(400).json({ message: "User ID is required" });
+        if (!userId || !ObjectId.isValid(userId)) {
+            return response.status(400).json({
+                message: "Valid User ID is required"
+            });
         }
 
         const updateData = { image };
 
         if (specialization !== undefined) {
-            updateData.specialization = specialization;
-            updateData.certificate_url = certificate_url;
-            updateData.department = department;
-            updateData.clinic = clinic;
-            updateData.address = address;
+            Object.assign(updateData, {
+                specialization,
+                certificate_url,
+                department,
+                clinic,
+                address
+            });
         }
 
-        const result = await users.updateOne( { _id: new ObjectId(userId) },{
-                $set: updateData
-            }
+        const result = await users.updateOne(
+            { _id: new ObjectId(userId) },
+            { $set: updateData }
         );
 
         if (result.matchedCount === 0) {
@@ -130,102 +150,241 @@ app.patch('/user', async(request, response)=>{
     }
 });
 
-app.get('/user/operator/:id', async(request, response)=>{
-    try{
-        const id =  request.params.id
+/* =====================================
+   GENERIC USER GET ROUTES
+   KEEP THESE LAST
+===================================== */
 
-        const result = await users.findOne({_id: new ObjectId(id)});
+// 3. Users by userType and status
+app.get('/user/operators/approved', async (request, response) => {
+    try {
+        // const { userType, status } = request.params;
 
-        if(!result){
-            return response.status(404).send({
-              message: 'User not found',
-            });            
-        }
-        response.status(200).send(result);
-    }catch(error){
-        console.error(error);
+        const result = await users.find({
+            userType: "operator",
+            status: "approved"
+        }).toArray();
 
-        response.status(500).send({
-            message: 'Failed to fetch customer information',
+        return response.status(200).json(result);
+
+    } catch (error) {
+        console.error("Users Fetch Error:", error);
+
+        return response.status(500).json({
+            message: "Failed to fetch users"
         });
     }
 });
 
-app.patch('/user/operator/:id', async(request, response)=>{
-    try{
+
+// 4. Users by userType
+app.get('/user/:userType', async (request, response) => {
+    try {
+        const { userType } = request.params;
+
+        const result = await users.find({
+            userType
+        }).toArray();
+
+        return response.status(200).json(result);
+
+    } catch (error) {
+        console.error("Users Fetch Error:", error);
+
+        return response.status(500).json({
+            message: "Failed to fetch users"
+        });
+    }
+});
+
+// 2. Individual doctor by ID
+app.get('/user/operator/:id', async (request, response) => {
+    try {
         const { id } = request.params;
-        const updateData = request.body;
+
+        if (!ObjectId.isValid(id)) {
+            return response.status(400).json({
+                success: false,
+                message: "Invalid doctor ID"
+            });
+        }
+
+        const doctor = await users.findOne({_id: new ObjectId(id)});
+
+        if (!doctor) {
+            return response.status(404).json({
+                success: false,
+                message: "Doctor not found"
+            });
+        }
+
+        return response.status(200).json({
+            success: true,
+            data: doctor
+        });
+
+    } catch (error) {
+        console.error("Doctor Fetch Error:", error);
+
+        return response.status(500).json({
+            success: false,
+            message: "Failed to fetch doctor"
+        });
+    }
+});
+
+// 6. Update individual doctor
+app.patch('/user/operator/:id', async (request, response) => {
+    try {
+        const { id } = request.params;
+
+        if (!ObjectId.isValid(id)) {
+            return response.status(400).json({
+                message: "Invalid doctor ID"
+            });
+        }
+
         const result = await users.updateOne(
             { _id: new ObjectId(id) },
-            { $set: updateData }
+            { $set: request.body }
         );
 
-        response.json({
-            message: 'Doctor Item Updated Successfully',
-            result,
+        if (result.matchedCount === 0) {
+            return response.status(404).json({
+                message: "Doctor not found"
+            });
+        }
+
+        return response.status(200).json({
+            message: "Doctor updated successfully",
+            result
         });
-    }catch(error){
-        console.error(error);
 
-        response.status(500).send({
-            message: 'Failed to update doctor information',
-        });        
-    }
-});
+    } catch (error) {
+        console.error("Doctor Update Error:", error);
 
-////
-
-// Slot
-app.get('/slot/:id', async(request, response)=>{
-    try{
-        const id = request.params.id;
-        const getSlots = slots.find({ userId : id });
-        const result = await getSlots.toArray();
-
-        response.status(200).send(result);
-    }catch(error){
-        console.log(error);
-
-        response.status(500).send({
-          message: error
+        return response.status(500).json({
+            message: "Failed to update doctor information"
         });
     }
 });
 
-app.post('/slot', async(request, response)=>{
-    const slotItem = request.body;
-    const result = slots.insertOne(slotItem);
 
-    return response.json(result);
-}); 
+/* =====================================
+   SLOT ROUTES
+===================================== */
 
-app.patch('/slot/:id', async(request, response)=>{
-    const { id } = request.params;
-    const updateData = request.body;
+// 7. Get slots by user ID
+app.get('/slot/:id', async (request, response) => {
+    try {
+        const result = await slots.find({
+            userId: request.params.id
+        }).toArray();
 
+        return response.status(200).json(result);
 
-    const result = await slots.updateOne(
-        { _id: new ObjectId(id) },
-        { $set: updateData }
-    );
-    
-    response.json({
-        message: 'Menu Item Updated Successfully',
-        result,
-    });
+    } catch (error) {
+        console.error("Get Slots Error:", error);
 
+        return response.status(500).json({
+            message: "Failed to fetch slots"
+        });
+    }
 });
 
-app.delete('/slot/:id', async(request, response)=>{
-    const result = await slots.deleteOne({_id: new ObjectId(id)});
 
-    response.json({
-        message: "Slot Item Deleted Successfully",
-        result
-    });
+// 8. Create slot
+app.post('/slot', async (request, response) => {
+    try {
+        const result = await slots.insertOne(request.body);
+
+        return response.status(201).json({
+            message: "Slot created successfully",
+            result
+        });
+
+    } catch (error) {
+        console.error("Create Slot Error:", error);
+
+        return response.status(500).json({
+            message: "Failed to create slot"
+        });
+    }
 });
 
-//
+
+// 9. Update slot
+app.patch('/slot/:id', async (request, response) => {
+    try {
+        const { id } = request.params;
+
+        if (!ObjectId.isValid(id)) {
+            return response.status(400).json({
+                message: "Invalid slot ID"
+            });
+        }
+
+        const result = await slots.updateOne(
+            { _id: new ObjectId(id) },
+            { $set: request.body }
+        );
+
+        if (result.matchedCount === 0) {
+            return response.status(404).json({
+                message: "Slot not found"
+            });
+        }
+
+        return response.status(200).json({
+            message: "Slot updated successfully",
+            result
+        });
+
+    } catch (error) {
+        console.error("Update Slot Error:", error);
+
+        return response.status(500).json({
+            message: "Failed to update slot"
+        });
+    }
+});
+
+
+// 10. Delete slot
+app.delete('/slot/:id', async (request, response) => {
+    try {
+        const { id } = request.params;
+
+        if (!ObjectId.isValid(id)) {
+            return response.status(400).json({
+                message: "Invalid slot ID"
+            });
+        }
+
+        const result = await slots.deleteOne({
+            _id: new ObjectId(id)
+        });
+
+        if (result.deletedCount === 0) {
+            return response.status(404).json({
+                message: "Slot not found"
+            });
+        }
+
+        return response.status(200).json({
+            message: "Slot deleted successfully",
+            result
+        });
+
+    } catch (error) {
+        console.error("Delete Slot Error:", error);
+
+        return response.status(500).json({
+            message: "Failed to delete slot"
+        });
+    }
+});
+
 
 app.listen(port,()=>{
     console.log(`server is running to port ${port}`)
