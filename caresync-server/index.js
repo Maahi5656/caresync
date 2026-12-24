@@ -276,12 +276,15 @@ app.patch('/user/operator/:id', async (request, response) => {
 
 // 7. Get slots by user ID
 app.get('/slot/:id', async (request, response) => {
-    try {
-        const result = await slots.find({
-            userId: request.params.id
-        }).toArray();
 
-        return response.status(200).json(result);
+    const { id } = request.params; 
+    try {
+        const result = await slots.find({userId: id}).toArray();
+
+        return response.status(200).json({
+            success: true,
+            data: result    
+        });
 
     } catch (error) {
         console.error("Get Slots Error:", error);
