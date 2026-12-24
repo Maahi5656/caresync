@@ -279,7 +279,7 @@ app.get('/slot/:id', async (request, response) => {
 
     const { id } = request.params; 
     try {
-        const result = await slots.find({userId: id}).toArray();
+        const result = await slots.find({userId: id, date: { $gte: Date.now() } }).toArray();
 
         return response.status(200).json({
             success: true,

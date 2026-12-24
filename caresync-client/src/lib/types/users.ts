@@ -1,5 +1,9 @@
+import { auth } from "@/lib/auth";
+
 export type UserRole = "patient" | "operator" | "admin"
 export type UserStatus = "pending" | "accepted" | "rejected"
+
+export type User = typeof auth.$Infer.Session.user
 
 export interface IUser{
     _id?: string,

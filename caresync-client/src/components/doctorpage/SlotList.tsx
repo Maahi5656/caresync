@@ -1,8 +1,31 @@
-import React from 'react';
+"use client"
+
+import { useRouter } from 'next/navigation';
+import { toast } from 'react-toastify';
 
 import { ConsultationSlot } from '@/lib/types/slot';
+import { IUser, User } from "@/lib/types/users";
 
-const SlotList = ({slots}:{slots: ConsultationSlot[]}) => {
+import AppointmentDialog from './AppointmentDialog';
+
+
+const SlotList = ({patient, doctor, slots}:{ patient: User|undefined, doctor: IUser, slots: ConsultationSlot[]}) => {
+
+    const router = useRouter()
+
+    console.log("Slot", slots);
+    console.log("Doctor", doctor);
+    console.log("Patient", patient);
+
+    const today = new Date();
+
+    const handleBooking=()=>{
+        if(!patient){
+            toast.info("Please Login To Book Appointment");
+            router.push('/signin');
+        }
+    }
+
     return (
         <>
             <section id="available-slots" className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 mt-6">
@@ -15,7 +38,7 @@ const SlotList = ({slots}:{slots: ConsultationSlot[]}) => {
                             Select your preferred date and available consultation time.
                         </p>
                     </div>
-                    <div>
+                    {/* <div>
                         <label className="text-sm font-semibold mr-2">
                             Select Date:
                         </label>
@@ -25,14 +48,21 @@ const SlotList = ({slots}:{slots: ConsultationSlot[]}) => {
                             // min={new Date().toISOString().split("T")[0]}
                             className="border border-slate-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-200"
                         />
-                    </div>
+                    </div> */}
                 </div>
                 <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 mb-5">
                     <p className="text-sm font-semibold">
-                        Tuesday, December 22, 2026
+                        {
+                            today.toLocaleDateString("en-US", {
+                                weekday: "long",
+                                year: "numeric",
+                                month: "long",
+                                day: "numeric",
+                            })
+                        }
                     </p>
                     <p className="text-xs text-slate-500 mt-1">
-                        8 available appointment slots
+                        { slots.length } available appointment slots
                     </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
@@ -50,12 +80,19 @@ const SlotList = ({slots}:{slots: ConsultationSlot[]}) => {
                                 <p className="text-xs text-slate-500 mb-3">
                                     Consultation Fee: ৳{slot.consultation_fee}
                                 </p>
-                                <button className="w-full bg-primary hover:bg-blue-700 text-white text-sm font-bold py-2.5 rounded-lg transition">
-                                    Book Now
-                                </button>
+                                {
+                                    patient ? (
+                                        <AppointmentDialog />
+                                    ) : (
+                                        <button onClick={handleBooking} className="w-full bg-primary hover:bg-blue-700 text-white text-sm font-bold py-2.5 rounded-lg transition cursor-pointer">
+                                            Book Now
+                                        </button>
+                                    )
+                                }
+                                
                             </div>
                         )) : (
-                            <div className='text-center'>
+                            <div className='text-left'>
                                 <p>No Slots Available For Today</p>
                             </div>
                         )
