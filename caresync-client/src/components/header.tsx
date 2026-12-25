@@ -21,10 +21,10 @@ const Header = () => {
                 </Link>
                 <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
                     <Link className="hover:text-blue-600" href="/">Home</Link>
-                    <Link className="hover:text-blue-600" href="#specialists">Find Specialists</Link>
-                    <Link className="hover:text-blue-600" href="#clinics_and_department">Clinics & Departments</Link>
-                    <Link className="hover:text-blue-600" href="#how-it-works">How It Works</Link>
-                    <Link className="hover:text-blue-600" href="#">AI Health Assistant</Link>
+                    <Link className="hover:text-blue-600" href="/#specialists">Find Specialists</Link>
+                    <Link className="hover:text-blue-600" href="/#clinics_and_department">Clinics & Departments</Link>
+                    <Link className="hover:text-blue-600" href="/#how-it-works">How It Works</Link>
+                    <Link className="hover:text-blue-600" href="/ai-assistant">AI Health Assistant</Link>
                 </nav>
                 <div className="hidden md:block">
                     <Link href="/signin" className="btn-primary text-sm">Login <span>→</span></Link>
