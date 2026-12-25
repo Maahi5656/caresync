@@ -68,7 +68,7 @@ const Sidebar = () => {
                     ))
                 }
             </nav>
-            <Button onClick={signOut} className="text-sm px-3 py-2 hover:text-white">↩ Logout</Button>
+            <Button onClick={signOut} className="text-sm px-3 py-2 hover:text-white cursor-pointer">↩ Logout</Button>
         </aside>
     );
 };

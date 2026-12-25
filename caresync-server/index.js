@@ -1,4 +1,4 @@
-import express from 'express'
+import express, { request } from 'express'
 import cors from 'cors'
 import 'dotenv/config'
 import { MongoClient, ObjectId } from 'mongodb';
@@ -178,13 +178,11 @@ app.get('/user/operators/approved', async (request, response) => {
 
 
 // 4. Users by userType
-app.get('/user/:userType', async (request, response) => {
+app.get('/user/type/:userType', async (request, response) => {
     try {
         const { userType } = request.params;
 
-        const result = await users.find({
-            userType
-        }).toArray();
+        const result = await users.find({userType:userType}).toArray();
 
         return response.status(200).json(result);
 
@@ -194,6 +192,22 @@ app.get('/user/:userType', async (request, response) => {
         return response.status(500).json({
             message: "Failed to fetch users"
         });
+    }
+});
+
+app.get('/user/:userType/status/:status', async(request, response)=>{
+    try{
+        const { userType, status } = request.params;
+        const result = await users.find({ userType:userType, status: status}).toArray();
+        
+        return response.status(200).json(result);
+
+    }catch(error){
+        console.error("Users Fetch Error:", error);
+
+        return response.status(500).json({
+            message: "Failed to fetch users"
+        });        
     }
 });
 
