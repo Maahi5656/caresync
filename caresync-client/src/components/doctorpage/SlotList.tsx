@@ -17,6 +17,19 @@ const SlotList = ({patient, doctor, slots}:{ patient: User|undefined, doctor: IU
     console.log("Doctor", doctor);
     console.log("Patient", patient);
 
+    const formatTime = (time: string) => {
+      const [hours, minutes] = time.split(":");
+    
+      const date = new Date();
+      date.setHours(Number(hours), Number(minutes), 0);
+    
+      return date.toLocaleTimeString("en-US", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+      });
+    };
+
     const today = new Date();
 
     const handleBooking=()=>{
@@ -77,7 +90,7 @@ const SlotList = ({patient, doctor, slots}:{ patient: User|undefined, doctor: IU
                             <div key={slot._id} className="border border-slate-200 rounded-xl p-3 hover:border-primary hover:shadow-md transition">
                                 <div className="flex items-center justify-between gap-2 mb-3">
                                     <p className="font-bold text-sm">
-                                        🕒 {slot.start_time} - {slot.end_time}
+                                        🕒 {formatTime(slot.start_time)} - {formatTime(slot.end_time)}
                                     </p>
                                     <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full">
                                         { slot.consultation_mode }
@@ -88,7 +101,7 @@ const SlotList = ({patient, doctor, slots}:{ patient: User|undefined, doctor: IU
                                 </p>
                                 {
                                     patient ? (
-                                        <AppointmentDialog patient={patient} doctor={doctor} slots={slots} />
+                                        <AppointmentDialog patient={patient} doctor={doctor} slot={slot} />
                                     ) : (
                                         <button onClick={handleBooking} className="w-full bg-primary hover:bg-blue-700 text-white text-sm font-bold py-2.5 rounded-lg transition cursor-pointer">
                                             Book Now

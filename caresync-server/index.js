@@ -1,4 +1,4 @@
-import express, { request } from 'express'
+import express, { request, response } from 'express'
 import cors from 'cors'
 import 'dotenv/config'
 import { MongoClient, ObjectId } from 'mongodb';
@@ -33,6 +33,7 @@ const database = connectClient.db("caresync");
 
 const users = database.collection("user");
 const slots = database.collection("slot");
+const appointments = database.collection("appointment");
 
 /* =====================================
    GENERAL ROUTES
@@ -370,6 +371,33 @@ app.patch('/slot/:id', async (request, response) => {
     }
 });
 
+app.patch('/slot/booked/:id', async(request, response)=>{
+    
+    const { id } = request.params;
+    
+    try{
+        const result = await slots.updateOne(
+            { _id: new ObjectId(id) },
+            {
+                $set: {
+                    status: "booked"
+                }
+            }
+        );
+
+        return response.status(200).json({
+            message: "Slot status updated successfully",
+            result
+        });
+    }catch(error){
+        console.error("Update Slot Error:", error);
+
+        return response.status(500).json({
+            message: "Failed to update slot status"
+        });
+    }
+})
+
 
 // 10. Delete slot
 app.delete('/slot/:id', async (request, response) => {
@@ -403,6 +431,43 @@ app.delete('/slot/:id', async (request, response) => {
         return response.status(500).json({
             message: "Failed to delete slot"
         });
+    }
+});
+
+// Add Appointment
+app.post('/slot', async (request, response) => {
+    try {
+        const result = await slots.insertOne(request.body);
+
+        return response.status(201).json({
+            message: "Slot created successfully",
+            result
+        });
+
+    } catch (error) {
+        console.error("Create Slot Error:", error);
+
+        return response.status(500).json({
+            message: "Failed to create slot"
+        });
+    }
+});
+
+app.post('/appointment', async(request, response)=>{
+    try{
+        const result = await appointments.insertOne(request.body);
+
+        return response.status(201).json({
+            message: "Appointment Request Sent To Doctor",
+            result
+        }) 
+
+    }catch(error){
+        console.error("Create Appointment Error:", error);
+
+        return response.status(500).json({
+            message: "Failed to create appointment"
+        });        
     }
 });
 

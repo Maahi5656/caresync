@@ -76,13 +76,13 @@ const AddSlotDialog = ({userId}:{userId:string}) => {
         }
 
         const slotData = {
-            userId: userId,
+            userId: userId, 
             start_time: startTime,
             end_time: endTime,
             date: date,
             consultation_fee: fee,
             consultation_mode: mode,
-            status: "avaliable" 
+            status: "available" 
         }
 
         const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/slot`,{
@@ -101,7 +101,7 @@ const AddSlotDialog = ({userId}:{userId:string}) => {
 
         if(result){
             setOpen(false);
-            toast.success("You Have Successfully");
+            toast.success("You Have Successfully Added A Slot");
             window.location.reload();
         }
 
