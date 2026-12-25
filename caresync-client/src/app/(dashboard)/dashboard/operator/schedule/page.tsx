@@ -22,6 +22,8 @@ const ScheduleDetailsPage = () => {
         day: 'numeric',        
     });
 
+    console.log("user id", userId);
+
 
     return (
         <>

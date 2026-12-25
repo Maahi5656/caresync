@@ -1,5 +1,8 @@
 "use client"
 
+import { useRouter } from 'next/navigation';
+import { toast } from 'react-toastify';
+
 import { type FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,12 +16,22 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-const AppointmentDialog = () => {
+import { ConsultationSlot } from '@/lib/types/slot';
+import { IUser, User } from "@/lib/types/users";
+
+const AppointmentDialog = ({patient, doctor, slots}:{ patient: User|undefined, doctor: IUser, slots: ConsultationSlot[]}) => {
 
     const [open, setOpen] = useState(false);
 
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+
+        if(patient?.id === doctor._id){
+            toast.error("You Are Not Allowed To Book Your Own Slot");
+            setOpen(false);
+            return;
+        }
+
         setOpen(false);
     }
 
@@ -37,11 +50,7 @@ const AppointmentDialog = () => {
                     whole dialog would hold neither the fields nor the Save button. */}
                 <form className="contents" onSubmit={handleSubmit}>
                   <DialogHeader>
-                    <DialogTitle>Confirm Booking</DialogTitle>
-                    <DialogDescription>
-                      Make changes to your profile here. Click save when you&apos;re
-                      done.
-                    </DialogDescription>
+                    <DialogTitle><u>Confirm Booking</u></DialogTitle>
                   </DialogHeader>
                   <div className="flex flex-col gap-4">
                     <label className="flex flex-col gap-2 text-sm">
@@ -82,9 +91,9 @@ const AppointmentDialog = () => {
                     </label>
                   </div>
                   <DialogFooter>
-                    <DialogClose render={<Button variant="outline" />}>
+                    {/* <DialogClose render={<Button variant="outline" />}>
                       Cancel
-                    </DialogClose>
+                    </DialogClose> */}
                     <Button type="submit">Pay </Button>
                   </DialogFooter>
                 </form>

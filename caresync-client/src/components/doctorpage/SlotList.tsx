@@ -13,13 +13,19 @@ const SlotList = ({patient, doctor, slots}:{ patient: User|undefined, doctor: IU
 
     const router = useRouter()
 
-    console.log("Slot", slots);
+    console.log("Slot", slots); 
     console.log("Doctor", doctor);
     console.log("Patient", patient);
 
     const today = new Date();
 
     const handleBooking=()=>{
+
+        // if(patient?.id === doctor._id){
+        //     toast.error("You Are Not Allowed To Book Your Own Slot");
+        //     return;
+        // }
+
         if(!patient){
             toast.info("Please Login To Book Appointment");
             router.push('/signin');
@@ -82,7 +88,7 @@ const SlotList = ({patient, doctor, slots}:{ patient: User|undefined, doctor: IU
                                 </p>
                                 {
                                     patient ? (
-                                        <AppointmentDialog />
+                                        <AppointmentDialog patient={patient} doctor={doctor} slots={slots} />
                                     ) : (
                                         <button onClick={handleBooking} className="w-full bg-primary hover:bg-blue-700 text-white text-sm font-bold py-2.5 rounded-lg transition cursor-pointer">
                                             Book Now

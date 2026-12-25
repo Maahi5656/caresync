@@ -44,11 +44,11 @@ const SlotTable = ({userId}:{userId:string}) => {
                     throw new Error("Failed to fetch menu items");
                 }
                 
-                const slots: ConsultationSlot[] = await response.json();
+                const result = await response.json();
 
-                console.log("Slot", slots)
+                console.log("Slot", result);
 
-                setSlots(slots);
+                setSlots(result.data);
 
 
             }catch(error){

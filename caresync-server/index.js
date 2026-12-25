@@ -212,7 +212,7 @@ app.get('/user/:userType/status/:status', async(request, response)=>{
 });
 
 // 2. Individual doctor by ID
-app.get('/user/operator/:id', async (request, response) => {
+app.get('/user/operator/:id', async(request, response) => {
     try {
         const { id } = request.params;
 
@@ -293,7 +293,11 @@ app.get('/slot/:id', async (request, response) => {
 
     const { id } = request.params; 
     try {
-        const result = await slots.find({userId: id, date: { $gte: Date.now() } }).toArray();
+
+        const today = new Date().toISOString().split('T')[0];
+        // today.setHours(0, 0, 0, 0);
+
+        const result = await slots.find({userId: id, date: { $gte: today } }).toArray();
 
         return response.status(200).json({
             success: true,

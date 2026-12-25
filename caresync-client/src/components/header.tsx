@@ -1,5 +1,10 @@
 "use client"
 
+import { authClient } from "@/lib/auth-client";
+import { redirect } from "next/navigation";
+
+import { Button } from "./ui/button";
+
 import Link from 'next/link'
 import { useState } from 'react';
 
@@ -7,10 +12,19 @@ const Header = () => {
 
     const [openNav, setOpenNav] = useState(false);
 
+    const { data:session } = authClient.useSession();
+    const user = session?.user;
+    const userType = session?.user.userType;
+
     console.log(openNav);
 
     const handleNav=()=>{
         setOpenNav(!openNav);
+    }
+
+    const signOut=async()=>{
+        await authClient.signOut();
+        redirect('/');
     }
 
     return (
@@ -26,9 +40,25 @@ const Header = () => {
                     <Link className="hover:text-blue-600" href="/#how-it-works">How It Works</Link>
                     <Link className="hover:text-blue-600" href="/ai-assistant">AI Health Assistant</Link>
                 </nav>
-                <div className="hidden md:block">
-                    <Link href="/signin" className="btn-primary text-sm">Login <span>→</span></Link>
-                </div>
+                {
+                    user ? (
+                        <>
+                            <div className="hidden md:block">
+                                <Link className="text-sm font-semibold text-slate-600 px-2" href={`/dashboard/${userType}`}>Go To Dashboard</Link>
+                                <Button onClick={signOut} className="btn-primary text-sm cursor-pointer">Logout <span>→</span></Button>
+                            </div>
+                        </>
+                        )
+                         : (
+                            <>
+                                <div className="hidden md:block">
+                                    <Link href="/signin" className="btn-primary text-sm">Login <span>→</span></Link>
+                                </div>                            
+                            </>
+                        )
+                    
+                }
+
                     <button onClick={handleNav} data-menu-toggle className="md:hidden text-2xl text-[#102d55] cursor-pointer" aria-label="Open menu">☰</button>
                 </div>
                 <div data-mobile-menu className={`${openNav ? "": "hidden" } md:hidden border-t bg-white px-5 py-4 space-y-3 text-sm font-semibold`}>
