@@ -71,7 +71,7 @@ const DoctorList = () => {
                         <div data-doctor-grid className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                             {
                                 loading ? (
-                                    <p>Loading menu...</p>
+                                    <p>Loading data...</p>
                                 ) :
                                 doctors.length > 0 ? doctors.map((doctor:IUser)=>(
                                     <article key={doctor._id} data-doctor-card data-dept="cardiology" data-name="dr sarah khan" data-rating="4.9" className="soft-card p-5 text-center">

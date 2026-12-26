@@ -22,8 +22,8 @@ import { IUser, User } from "@/lib/types/users";
 const AppointmentDialog = ({patient, doctor, slot}:{ patient: User|undefined, doctor: IUser, slot: ConsultationSlot}) => {
 
     const [open, setOpen] = useState(false);
-
     const [medicalIssue, setMedicalIssue] = useState("");
+    const [loading, setLoading] = useState(false);
 
     console.log("Slot", slot); 
     console.log("Doctor", doctor);
@@ -52,50 +52,77 @@ const AppointmentDialog = ({patient, doctor, slot}:{ patient: User|undefined, do
 
     const handleSubmit = async(event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
+      setLoading(true);
 
-      if(patient?.id === doctor._id){
-        toast.error("You Are Not Allowed To Book Your Own Slot");
-        setOpen(false);
-        return;
-      }
-
-      if(slot.status !== "available"){
-        toast.error("Sorry! The Slot Is Either Booked By Someone or Not Avaliable Anymore. Please Select Another One");
-        setOpen(false);
-        return;
-      }
-
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/appointment`,{
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify(appointmentData)          
-      });
-
-      const result = await response.json();
-
-      console.log(result);
-
-      if (!response.ok) {
-          throw new Error(result.message || "Failed To Create An Appointment");
-      }
-
-      if(result){
-        const response2 = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/slot/booked/${slot._id}`,{
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },          
+      try {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/create-checkout-session`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slot_id: slot._id,
+            patient_id: patient?.id,
+            appointment_status: "pending",
+            medical_issue: medicalIssue,
+          }),
         });
 
-        if(response2){
-          setOpen(false);
-          toast.success(result.message);
-          window.location.reload();
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message);
         }
+
+        // Go to Stripe's payment page
+        window.location.href = result.url;
+
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Something went wrong");
+        setLoading(false);
       }
-    }
+
+      // if(patient?.id === doctor._id){
+      //   toast.error("You Are Not Allowed To Book Your Own Slot");
+      //   setOpen(false);
+      //   return;
+      // }
+
+      // if(slot.status !== "available"){
+      //   toast.error("Sorry! The Slot Is Either Booked By Someone or Not Avaliable Anymore. Please Select Another One");
+      //   setOpen(false);
+      //   return;
+      // }
+
+      // const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/appointment`,{
+      //   method: "POST",
+      //   headers: {
+      //       "Content-Type": "application/json",
+      //   },
+      //   body: JSON.stringify(appointmentData)          
+      // });
+
+      // const result = await response.json();
+
+      // console.log(result);
+
+      // if (!response.ok) {
+      //     throw new Error(result.message || "Failed To Create An Appointment");
+      // }
+
+      // if(result){
+      //   const response2 = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/slot/booked/${slot._id}`,{
+      //     method: "PATCH",
+      //     headers: {
+      //       "Content-Type": "application/json",
+      //     },          
+      //   });
+
+      //   if(response2){
+      //     setOpen(false);
+      //     toast.success(result.message);
+      //     window.location.reload();
+      //   }
+      // }
+    };
 
 
     return (
@@ -162,7 +189,9 @@ const AppointmentDialog = ({patient, doctor, slot}:{ patient: User|undefined, do
                     <DialogClose render={<Button variant="outline" />}>
                       Cancel
                     </DialogClose>
-                    <Button type="submit">Pay ${ slot.consultation_fee }</Button>
+                    <Button type="submit" disabled={loading}> 
+                      {loading ? "Redirecting..." : `Pay ${slot.consultation_fee}`}
+                    </Button>
                   </DialogFooter>
                 </form>
               </DialogContent>

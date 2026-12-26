@@ -34,11 +34,6 @@ const SlotList = ({patient, doctor, slots}:{ patient: User|undefined, doctor: IU
 
     const handleBooking=()=>{
 
-        // if(patient?.id === doctor._id){
-        //     toast.error("You Are Not Allowed To Book Your Own Slot");
-        //     return;
-        // }
-
         if(!patient){
             toast.info("Please Login To Book Appointment");
             router.push('/signin');

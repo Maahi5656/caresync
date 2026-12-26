@@ -2,7 +2,9 @@ import express, { request, response } from 'express'
 import cors from 'cors'
 import 'dotenv/config'
 import { MongoClient, ObjectId } from 'mongodb';
+import Stripe from 'stripe'
 
+// const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -34,6 +36,10 @@ const database = connectClient.db("caresync");
 const users = database.collection("user");
 const slots = database.collection("slot");
 const appointments = database.collection("appointment");
+const payments = database.collection("payments");
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+const CLIENT_URL = process.env.CLIENT_URL;
 
 /* =====================================
    GENERAL ROUTES
@@ -371,32 +377,32 @@ app.patch('/slot/:id', async (request, response) => {
     }
 });
 
-app.patch('/slot/booked/:id', async(request, response)=>{
+// app.patch('/slot/booked/:id', async(request, response)=>{
     
-    const { id } = request.params;
+//     const { id } = request.params;
     
-    try{
-        const result = await slots.updateOne(
-            { _id: new ObjectId(id) },
-            {
-                $set: {
-                    status: "booked"
-                }
-            }
-        );
+//     try{
+//         const result = await slots.updateOne(
+//             { _id: new ObjectId(id) },
+//             {
+//                 $set: {
+//                     status: "booked"
+//                 }
+//             }
+//         );
 
-        return response.status(200).json({
-            message: "Slot status updated successfully",
-            result
-        });
-    }catch(error){
-        console.error("Update Slot Error:", error);
+//         return response.status(200).json({
+//             message: "Slot status updated successfully",
+//             result
+//         });
+//     }catch(error){
+//         console.error("Update Slot Error:", error);
 
-        return response.status(500).json({
-            message: "Failed to update slot status"
-        });
-    }
-})
+//         return response.status(500).json({
+//             message: "Failed to update slot status"
+//         });
+//     }
+// });
 
 
 // 10. Delete slot
@@ -435,41 +441,138 @@ app.delete('/slot/:id', async (request, response) => {
 });
 
 // Add Appointment
-app.post('/slot', async (request, response) => {
-    try {
-        const result = await slots.insertOne(request.body);
+// app.post('/appointment', async(request, response)=>{
+//     try{
+//         const result = await appointments.insertOne(request.body);
 
-        return response.status(201).json({
-            message: "Slot created successfully",
-            result
+//         return response.status(201).json({
+//             message: "Appointment Request Sent To Doctor",
+//             result
+//         }) 
+
+//     }catch(error){
+//         console.error("Create Appointment Error:", error);
+
+//         return response.status(500).json({
+//             message: "Failed to create appointment"
+//         });        
+//     }
+// });
+
+// One payment can create only one appointment
+await appointments.createIndex({ stripe_session_id: 1 }, { unique: true, sparse: true });
+
+// STEP A: create the Stripe payment page
+app.post('/create-checkout-session', async (request, response) => {
+    try {
+        const { slot_id, patient_id, medical_issue = "" } = request.body;
+
+        if (!ObjectId.isValid(slot_id) || !patient_id) {
+            return response.status(400).json({ message: "Invalid booking details" });
+        }
+
+        // Read the slot from the database so nobody can change the price in the browser
+        const slot = await slots.findOne({ _id: new ObjectId(slot_id) });
+
+        if (!slot || slot.status !== "available") {
+            return response.status(400).json({ message: "This slot is no longer available" });
+        }
+        if (slot.userId === patient_id) {
+            return response.status(400).json({ message: "You cannot book your own slot" });
+        }
+
+        const session = await stripe.checkout.sessions.create({
+            mode: "payment",
+            line_items: [{
+                price_data: {
+                    currency: "bdt",
+                    product_data: {
+                        name: `Consultation on ${slot.date} (${slot.start_time} - ${slot.end_time})`
+                    },
+                    unit_amount: Math.round(Number(slot.consultation_fee) * 100) // in poisha
+                },
+                quantity: 1
+            }],
+            metadata: {
+                slot_id,
+                patient_id,
+                medical_issue: medical_issue.slice(0, 500) // Stripe's limit
+            },
+            success_url: `${CLIENT_URL}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url: `${CLIENT_URL}/doctor/${slot.userId}`
         });
+
+        return response.status(200).json({ url: session.url });
 
     } catch (error) {
-        console.error("Create Slot Error:", error);
-
-        return response.status(500).json({
-            message: "Failed to create slot"
-        });
+        console.error("Checkout Error:", error);
+        return response.status(500).json({ message: "Could not start payment" });
     }
 });
 
-app.post('/appointment', async(request, response)=>{
-    try{
-        const result = await appointments.insertOne(request.body);
+// STEP B: after payment, check with Stripe and then book
+app.post('/confirm-payment', async (request, response) => {
+    try {
+        const { session_id } = request.body;
+        const session = await stripe.checkout.sessions.retrieve(session_id);
 
-        return response.status(201).json({
-            message: "Appointment Request Sent To Doctor",
-            result
-        }) 
+        if (session.payment_status !== "paid") {
+            return response.status(400).json({ message: "Payment not completed" });
+        }
 
-    }catch(error){
-        console.error("Create Appointment Error:", error);
+        // Page refreshed? The appointment already exists.
+        if (await appointments.findOne({ stripe_session_id: session.id })) {
+            return response.status(200).json({ message: "Your appointment is booked" });
+        }
 
-        return response.status(500).json({
-            message: "Failed to create appointment"
-        });        
+        const { slot_id, patient_id, medical_issue } = session.metadata;
+
+        // Take the slot only if it is still free (or already taken by this same payment)
+        const slot = await slots.findOneAndUpdate(
+            {
+                _id: new ObjectId(slot_id),
+                $or: [{ status: "available" }, { booked_session: session.id }]
+            },
+            { $set: { status: "booked", booked_session: session.id } },
+            { returnDocument: "after" }
+        );
+
+        // Someone else paid first, so give the money back
+        if (!slot) {
+            await stripe.refunds.create(
+                { payment_intent: session.payment_intent },
+                { idempotencyKey: `refund-${session.id}` }
+            );
+            return response.status(409).json({
+                message: "Sorry, this slot was just taken. Your payment has been refunded."
+            });
+        }
+
+        await appointments.updateOne(
+            { stripe_session_id: session.id },
+            {
+                $setOnInsert: {
+                    patient_id,
+                    doctor_id: slot.userId,
+                    slot_id,
+                    medical_issue,
+                    appointment_status: "pending",
+                    payment_status: "paid",
+                    amount: session.amount_total / 100,
+                    payment_intent: session.payment_intent
+                }
+            },
+            { upsert: true }
+        );
+
+        return response.status(200).json({ message: "Appointment Request Sent To Doctor" });
+
+    } catch (error) {
+        console.error("Confirm Payment Error:", error);
+        return response.status(500).json({ message: "Could not confirm payment" });
     }
 });
+
 
 
 app.listen(port,()=>{
