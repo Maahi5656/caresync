@@ -2,6 +2,7 @@ import express, { request, response } from 'express'
 import cors from 'cors'
 import 'dotenv/config'
 import { MongoClient, ObjectId } from 'mongodb';
+import { jwtVerify, createRemoteJWKSet } from 'jose';
 import Stripe from 'stripe'
 
 // const stripe = Stripe(process.env.STRIPE_SECRET_KEY);
@@ -27,8 +28,10 @@ export async function connectToMongoDB(){
 const BETTER_AUTH_URL = process.env.BETTER_AUTH_URL;
 
 if (!BETTER_AUTH_URL) {
-    throw new Error("BETTER_AUTH_URL is missing from backend .env");
+  throw new Error('BETTER_AUTH_URL is missing from backend .env');
 }
+
+const JWKS = createRemoteJWKSet(new URL(`${BETTER_AUTH_URL}/api/auth/jwks`));
 
 const connectClient = await connectToMongoDB();
 const database = connectClient.db("caresync");
@@ -41,10 +44,78 @@ const payments = database.collection("payments");
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 const CLIENT_URL = process.env.CLIENT_URL;
 
+// custom middleware
+const verifyToken = async (request, response, next) => {  
+  try {
+    const authHeader = request.headers.authorization;
+
+    if (!authHeader) {
+      response.send({ status: 401, message: 'Unauthorized' });
+      return;
+    }
+
+    const token = authHeader.split(' ')[1];
+
+    // Verify Better Auth JWT
+    const { payload } = await jwtVerify(token, JWKS, {
+      issuer: BETTER_AUTH_URL,
+      audience: BETTER_AUTH_URL,
+      algorithms: ['EdDSA'],
+    });
+
+    // Get authenticated user ID
+    const userId = payload.sub;
+
+    if (!userId || !ObjectId.isValid(userId)) {
+      return response.status(401).send({
+        message: 'Invalid token payload',
+      });
+    }
+    // Find user in MongoDB
+    const user = await users.findOne({
+      _id: new ObjectId(userId),
+    });
+
+    if (!user) {
+      return response.status(401).send({
+        message: 'User not found',
+      });
+    }
+
+    request.user = user;
+    next();
+  } catch (error) {
+    console.error('JWT Verification Error:', error.message);
+    return response.status(401).send({ message: 'Invalid or expired token' });
+  }
+};
+
+const verifyOperator = async (request, response, next) => {
+    if (request.user.userType !== 'operator') {
+        response.status(403).send({ message: 'Forbidden' });
+        return;
+    }
+  next();
+};
+
+const verifyPatient = async (request, response, next) => {
+    if (request.user.userType !== 'patient') {
+        response.status(403).send({ message: 'Forbidden' });
+        return;
+    }
+  next();
+};
+
+const verifyAdmin = async (request, response, next) => {
+    if (request.user.userType !== 'admin') {
+        response.status(403).send({ message: 'Forbidden' });
+        return;
+    }
+    next();
+};  
 /* =====================================
    GENERAL ROUTES
 ===================================== */
-
 app.get('/', (request, response) => {
     response.status(200).json({
         message: "Server is running fine..."
@@ -215,6 +286,32 @@ app.get('/user/:userType/status/:status', async(request, response)=>{
         return response.status(500).json({
             message: "Failed to fetch users"
         });        
+    }
+});
+
+app.get('/user/patient/:id', async(request, response)=>{
+    try{
+        const patient = await users.findOne({_id: new ObjectId(id)});
+
+        if (!patient) {
+            return response.status(404).json({
+                success: false,
+                message: "Doctor not found"
+            });
+        }
+
+        return response.status(200).json({
+            success: true,
+            data: patient
+        });
+
+    }catch(error){
+        console.error("Doctor Fetch Error:", error);
+
+        return response.status(500).json({
+            success: false,
+            message: "Failed to user data"
+        });
     }
 });
 
@@ -463,113 +560,332 @@ app.delete('/slot/:id', async (request, response) => {
 await appointments.createIndex({ stripe_session_id: 1 }, { unique: true, sparse: true });
 
 // STEP A: create the Stripe payment page
+// app.post('/create-checkout-session', async (request, response) => {
+//     try {
+//         const { patient_name, doctor_name, start_time, end_time, mode, slot_id, patient_id, appointment_status, medical_issue } = request.body;
+
+//         if (!ObjectId.isValid(slot_id) || !patient_id) {
+//             return response.status(400).json({ message: "Invalid booking details" });
+//         }
+
+//         // Read the slot from the database so nobody can change the price in the browser
+//         const slot = await slots.findOne({ _id: new ObjectId(slot_id) });
+
+//         if (!slot || slot.status !== "available") {
+//             return response.status(400).json({ message: "This slot is no longer available" });
+//         }
+//         if (slot.userId === patient_id) {
+//             return response.status(400).json({ message: "You cannot book your own slot" });
+//         }
+
+//         const session = await stripe.checkout.sessions.create({
+//             mode: "payment",
+//             line_items: [{
+//                 price_data: {
+//                     currency: "bdt",
+//                     product_data: {
+//                         name: `Consultation on ${slot.date} (${slot.start_time} - ${slot.end_time})`
+//                     },
+//                     unit_amount: Math.round(Number(slot.consultation_fee) * 100) // in poisha
+//                 },
+//                 quantity: 1
+//             }],
+//             metadata: {
+//                 slot_id,
+//                 patient_id,
+//                 medical_issue: medical_issue.slice(0, 500) // Stripe's limit
+//             },
+//             success_url: `${CLIENT_URL}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
+//             cancel_url: `${CLIENT_URL}/doctor/${slot.userId}`
+//         });
+
+//         return response.status(200).json({ url: session.url });
+
+//     } catch (error) {
+//         console.error("Checkout Error:", error);
+//         return response.status(500).json({ message: "Could not start payment" });
+//     }
+// });
 app.post('/create-checkout-session', async (request, response) => {
     try {
-        const { slot_id, patient_id, medical_issue = "" } = request.body;
+        const {
+            slot_id,
+            patient_id,
+            medical_issue
+        } = request.body;
 
         if (!ObjectId.isValid(slot_id) || !patient_id) {
-            return response.status(400).json({ message: "Invalid booking details" });
+            return response.status(400).json({
+                message: "Invalid booking details"
+            });
         }
 
-        // Read the slot from the database so nobody can change the price in the browser
-        const slot = await slots.findOne({ _id: new ObjectId(slot_id) });
+        const slot = await slots.findOne({
+            _id: new ObjectId(slot_id)
+        });
 
         if (!slot || slot.status !== "available") {
-            return response.status(400).json({ message: "This slot is no longer available" });
+            return response.status(400).json({
+                message: "This slot is no longer available"
+            });
         }
+
         if (slot.userId === patient_id) {
-            return response.status(400).json({ message: "You cannot book your own slot" });
+            return response.status(400).json({
+                message: "You cannot book your own slot"
+            });
         }
+
+        const doctor = await users.findOne({
+            _id: new ObjectId(slot.userId)
+        });
+
+        const patient = await users.findOne({
+            _id: new ObjectId(patient_id)
+        });
+
+        if (!doctor || !patient) {
+            return response.status(404).json({
+                message: "Patient or doctor not found"
+            });
+        }
+
+        const appointmentData = {
+            patient_id,
+            doctor_id: slot.userId,
+            slot_id,
+            patient_name: patient.name,
+            patient_email: patient.email,
+            patient_contact: patient.contactNumber,
+            doctor_name: doctor.name,
+            appointment_date: slot.date,
+            start_time: slot.start_time,
+            end_time: slot.end_time,
+            consultation_mode: slot.consultation_mode,
+            medical_issue: (medical_issue || "").slice(0, 500),
+            appointment_status: "pending"
+        };
 
         const session = await stripe.checkout.sessions.create({
             mode: "payment",
+
             line_items: [{
                 price_data: {
                     currency: "bdt",
                     product_data: {
-                        name: `Consultation on ${slot.date} (${slot.start_time} - ${slot.end_time})`
+                        name: `Consultation with ${doctor.name}`,
+                        description: `${slot.date} (${slot.start_time} - ${slot.end_time})`
                     },
-                    unit_amount: Math.round(Number(slot.consultation_fee) * 100) // in poisha
+                    unit_amount: Math.round(
+                        Number(slot.consultation_fee) * 100
+                    )
                 },
                 quantity: 1
             }],
+
             metadata: {
-                slot_id,
-                patient_id,
-                medical_issue: medical_issue.slice(0, 500) // Stripe's limit
+                ...appointmentData
             },
+
             success_url: `${CLIENT_URL}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
+
             cancel_url: `${CLIENT_URL}/doctor/${slot.userId}`
         });
 
-        return response.status(200).json({ url: session.url });
+        return response.status(200).json({
+            url: session.url
+        });
 
     } catch (error) {
         console.error("Checkout Error:", error);
-        return response.status(500).json({ message: "Could not start payment" });
+
+        return response.status(500).json({
+            message: "Could not start payment"
+        });
     }
 });
 
 // STEP B: after payment, check with Stripe and then book
+
 app.post('/confirm-payment', async (request, response) => {
     try {
         const { session_id } = request.body;
+
+        if (!session_id) {
+            return response.status(400).json({
+                message: "Session ID is required"
+            });
+        }
+
+        // Retrieve the session directly from Stripe
         const session = await stripe.checkout.sessions.retrieve(session_id);
 
         if (session.payment_status !== "paid") {
-            return response.status(400).json({ message: "Payment not completed" });
+            return response.status(400).json({
+                message: "Payment not completed"
+            });
         }
 
-        // Page refreshed? The appointment already exists.
-        if (await appointments.findOne({ stripe_session_id: session.id })) {
-            return response.status(200).json({ message: "Your appointment is booked" });
+        // Check if appointment already exists
+        const existingAppointment = await appointments.findOne({
+            stripe_session_id: session.id
+        });
+
+        if (existingAppointment) {
+            return response.status(200).json({
+                message: "Your appointment is already booked"
+            });
         }
 
-        const { slot_id, patient_id, medical_issue } = session.metadata;
+        // Extract ALL appointment information from Stripe metadata
+        const {
+            slot_id,
+            patient_id,
+            doctor_id,
+            patient_name,
+            patient_email,
+            patient_contact,
+            doctor_name,
+            appointment_date,
+            start_time,
+            end_time,
+            consultation_mode,
+            medical_issue
+        } = session.metadata;
 
-        // Take the slot only if it is still free (or already taken by this same payment)
+        if (!ObjectId.isValid(slot_id) || !ObjectId.isValid(patient_id)) {
+            return response.status(400).json({
+                message: "Invalid appointment information"
+            });
+        }
+
+        // Atomically book the slot
         const slot = await slots.findOneAndUpdate(
             {
                 _id: new ObjectId(slot_id),
-                $or: [{ status: "available" }, { booked_session: session.id }]
+                userId: doctor_id,
+                $or: [
+                    { status: "available" },
+                    { status: "booked", booked_session: session.id }
+                ]
             },
-            { $set: { status: "booked", booked_session: session.id } },
-            { returnDocument: "after" }
+            {
+                $set: {
+                    status: "booked",
+                    booked_session: session.id
+                }
+            },
+            {
+                returnDocument: "after"
+            }
         );
 
-        // Someone else paid first, so give the money back
+        // If another patient booked the slot first, refund payment
         if (!slot) {
             await stripe.refunds.create(
-                { payment_intent: session.payment_intent },
-                { idempotencyKey: `refund-${session.id}` }
+                {
+                    payment_intent: session.payment_intent
+                },
+                {
+                    idempotencyKey: `refund-${session.id}`
+                }
             );
+
             return response.status(409).json({
                 message: "Sorry, this slot was just taken. Your payment has been refunded."
             });
         }
 
+        // Save appointment information
         await appointments.updateOne(
-            { stripe_session_id: session.id },
+            {
+                stripe_session_id: session.id
+            },
             {
                 $setOnInsert: {
+                    stripe_session_id: session.id,
+
                     patient_id,
-                    doctor_id: slot.userId,
+                    patient_name,
+                    patient_email,
+                    patient_contact,
+
+                    doctor_id,
+                    doctor_name,
+
                     slot_id,
+                    appointment_date,
+                    start_time,
+                    end_time,
+                    consultation_mode,
+
                     medical_issue,
+
                     appointment_status: "pending",
+
                     payment_status: "paid",
                     amount: session.amount_total / 100,
-                    payment_intent: session.payment_intent
+                    payment_intent: session.payment_intent,
+
+                    created_at: new Date()
                 }
             },
-            { upsert: true }
+            {
+                upsert: true
+            }
         );
 
-        return response.status(200).json({ message: "Appointment Request Sent To Doctor" });
+        return response.status(200).json({
+            message: "Appointment Request Sent To Doctor"
+        });
 
     } catch (error) {
         console.error("Confirm Payment Error:", error);
-        return response.status(500).json({ message: "Could not confirm payment" });
+
+        return response.status(500).json({
+            message: "Could not confirm payment"
+        });
+    }
+});
+
+
+// Appointment
+app.get('/appointment/doctor/:doctorId', async(request, response)=>{
+    const { doctorId } = request.params;
+
+    try{
+        const result = await appointments.find({ doctor_id:doctorId }).toArray();
+
+        return response.status(200).json({
+            success: true,
+            data: result    
+        });
+    }catch(error){
+        console.error("Create Appointment Error:", error);
+
+        return response.status(500).json({
+            message: "Failed to get appointment"
+        });          
+    }
+});
+
+app.get('/appointment/user/:userId/doctor/:doctorId', async(request, response)=>{
+
+    const { userId, doctorId } = request.params;
+
+    try{
+        const result = await appointments.find({ patient_id:userId, doctor_id: doctorId }).toArray(); 
+
+        return response.status(200).json({
+            success: true,
+            data: result    
+        });
+    }catch(error){
+        console.error("Create Appointment Error:", error);
+
+        return response.status(500).json({
+            message: "Failed to get appointment"
+        });         
     }
 });
 

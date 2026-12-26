@@ -59,6 +59,11 @@ const AppointmentDialog = ({patient, doctor, slot}:{ patient: User|undefined, do
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            patient_name: patient?.name,
+            doctor_name: doctor.name,
+            start_time: slot.start_time,
+            end_time: slot.end_time,
+            mode: slot.consultation_mode,
             slot_id: slot._id,
             patient_id: patient?.id,
             appointment_status: "pending",

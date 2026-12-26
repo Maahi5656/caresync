@@ -47,15 +47,7 @@ const DoctorList = () => {
                             <label className="flex gap-2"><input type="checkbox" data-department value="orthopedics" />Orthopedics</label>
                             <label className="flex gap-2"><input type="checkbox" data-department value="general" />General Medicine</label>
                         </div>
-                        <h3 className="mt-7 font-bold text-sm">Consultation Fee</h3>
-                        <div className="mt-3 space-y-3 text-sm text-slate-600">
-                            <label className="flex gap-2"><input type="radio" name="fee" />Any</label>
-                            <label className="flex gap-2"><input type="radio" name="fee" />৳0 – ৳50</label>
-                            <label className="flex gap-2"><input type="radio" name="fee" />৳50 – ৳100</label>
-                            <label className="flex gap-2"><input type="radio" name="fee" />৳100+</label>
-                        </div>
                         <button className="btn-primary mt-7 w-full">Clear Filters</button>
-                         {/* onClick="document.querySelectorAll('[data-department]').forEach(x=>x.checked=false);document.querySelector('[data-doctor-search]').value='';document.querySelector('[data-doctor-search]').dispatchEvent(new Event('input'))" */}
                     </aside>
                     <div>
                         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -63,10 +55,6 @@ const DoctorList = () => {
                                 <h2 className="text-xl font-extrabold text-[#102d55]">All Doctors <span className="text-slate-400 text-base font-medium">({doctors.length})</span></h2>
                                 <p className="mt-1 text-sm muted">Click The View Details Button To Choosing A Specialist For Your Consultation.</p>
                             </div>
-                            <select data-sort className="input !w-auto text-sm">
-                                <option value="rating">Sort by: Rating</option>
-                                <option value="name">Sort by: Name</option>
-                            </select>
                         </div>
                         <div data-doctor-grid className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                             {
